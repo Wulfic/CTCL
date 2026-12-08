@@ -1225,6 +1225,65 @@ are kept, redacted. Both releases are recreated. License: MIT. Decision: `decisi
 - [x] 17.10 The local `CTCL` folder stays put: its `.git` was swapped for the clean one, so it mirrors `Wulfic/CTCL`
   exactly, with the untracked `.env` / MCP configs still in place. Old `.git` → `~/.ctcl-backups/ctcl-private.git`.
 
+## Stage 18 — Minecraft 26.4 on `band/26.1` (Tier 2, owner answers 44–46, 2026-12-08)
+
+**Goal:** `band/26.1` covers 26.4 for every loader that has a build for it, by `BANDS.md` rule 1: add the pins and run
+the suite. A band is cut only if the mod's own code has to differ. CI on `band/26.1` is green again.
+
+**Facts (checked 2026-12-08 against the live APIs):**
+- **26.4 isn't out.** Mojang's manifest still says release `26.3`. The newest build is `26.4-rc-2` (2026-12-07).
+- Fabric API `0.169.2+26.4` (2026-12-07) needs `fabricloader >=0.20.0` and `minecraft ~26.4-`. Loader 0.20.1 is
+  stable; our `loader_version` is 0.19.5. Fabric's example mod (26.3 branch) uses Loom `1.19-SNAPSHOT` and Gradle 9.8.2;
+  the newest stable Loom is 1.19.7. We're on Loom 1.17.21 and Gradle 9.5.1.
+- **Quilt can't run 26.4 yet.** Stable 0.30.2 and the newest beta 0.31.0-beta.6 (2026-12-08) both provide
+  `fabricloader` 0.19.5, below what Fabric API 26.4 needs.
+- NeoForge has no 26.4 build. Forge has no 26.4 promotion.
+- **CI is red before any 26.4 work.** `check_pins.py` fails: NeoForge 26.3 has a stable build (26.3.0.119), and Forge
+  26.3 has a recommended one (66.1.11), while we pin the betas. Notices: Forge 26.1.2 → 64.1.5, 26.2 → 65.1.5.
+
+**Owner answers (2026-12-08):**
+- **44:** Wait for the final 26.4. There's no RC spike. Do the prerequisites now.
+- **45:** Quilt on 26.4 may use a beta pin when no stable Quilt runs 26.4, as answer 27 allows for NeoForge and Forge, as
+  long as the full suite passes on it.
+- **46:** The 26.3 pin fix goes into the 26.4 push (one CI run). It doesn't get its own release.
+
+**Approach:** prerequisites as local commits on `band/26.1` now, swept locally and not pushed (answer 46). Then the
+26.4 pins once Mojang ships, and one push. NeoForge and Forge join 26.4 when they have a build. Until then they skip it,
+and `release.py` already splits their jar by range.
+**Not doing:** a 26.4 band; RC or snapshot pins; pre-release (`-alpha`/`-SNAPSHOT`) Loom or Gradle; ModDevGradle or
+ForgeGradle bumps unless 26.4 needs them; any change to `band/1.21.11`; Modrinth or CurseForge.
+**Blast radius:** the pin and loader bumps change what every jar is tested on, and they're caught by the sweep. The
+push releases a new version (outward-facing; the owner confirms first). Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and
+release, so back them up to `~/.ctcl-backups/` and verify the sha256s before the push (as 16.6 did).
+
+- [ ] 18.1 Prerequisites on `band/26.1`, local commit:
+  `neoforge.26.3=26.3.0.119`; `forge.26.3=66.1.11`, with 26.3 dropped from `forge_beta_versions`;
+  `forge.26.1.2=64.1.5`; `forge.26.2=65.1.5`; `loader_version=0.20.1` and the `sponge_mixin_version` it ships. Update
+  the `gradle.properties` comments and `TESTING.md`'s Forge pins. Proof: `python tools/check_pins.py` exits 0, the tool
+  tests are green, and `./gradlew build` passes on the base version.
+- [ ] 18.2 Sweep what 18.1 changed: Fabric and Quilt on every pin (the loader bump), NeoForge 26.3, and Forge 26.1.2,
+  26.2, and 26.3 (`TESTING.md`). Run it in the session that reads it.
+- [ ] 18.3 Quilt beta support (answer 45), built only once a Quilt build that provides `fabricloader >=0.20.0` exists:
+  `check_pins.py` fails a Quilt beta pin once a stable Quilt at or past its base version ships, and fails closed.
+  `release.py` marks Quilt betas in the notes. Tests in `test_check_pins.py` and `test_release.py` feed a beta pin
+  while a stable build exists, and assert the failure.
+- [ ] 18.4 **When 26.4 ships:** add `fabric_api.26.4`. Bump Loom or Gradle (stable only) if, and only if, 26.4 needs it.
+  Run the full suite with `-Pminecraft_version=26.4`, then `checkReleaseJarBytes` and the production gametests. If code
+  breaks, replace the call with one that exists on every version in the band. If there is none, stop and ask (a new band).
+- [ ] 18.5 Quilt on 26.4: the pin per answer 45, then the full suite on it. **Blocker B1** below.
+- [ ] 18.6 NeoForge and Forge on 26.4: a pin each once a build exists (a beta per answer 27), and that loader's tasks.
+  With no build at release time, they skip 26.4: `...+26.1-26.4-Fabric[-Quilt]` and `...+26.1-26.3-Forge-NeoForge`.
+- [ ] 18.7 Docs: `BANDS.md` table (on `main`, then merged main → band), `TESTING.md` (versions, LAN table), README.
+- [ ] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
+  green run releases. Record the runner minutes in `BANDS.md`.
+
+**Blocker B1:** no Quilt build provides `fabricloader >=0.20.0`, and `release.py` needs Quilt on every Fabric pin or on
+none. If none exists when 26.4 ships, the owner picks: drop Quilt from the jar until one does, hold the release, or
+teach `release.py` a narrower Quilt range.
+
+**Rollback:** 18.1–18.7 are local commits until 18.8: `git revert <sha>` on `band/26.1`. After 18.8: CI logs the
+deleted tag's sha (`git tag <tag> <sha> && git push origin <tag>`), and the old release comes back from the backup.
+
 ## Owner follow-ups (post-release)
 - [ ] `TESTING.md` LAN checklist on 1.21.11 (old 6.1) with a second client and a vanilla guest.
 - [ ] `TESTING.md` LAN checklist on 26.x (old 7.8b).

@@ -780,3 +780,20 @@ re-published with the same jars, their tags on the fresh band commits. The commi
 **Note:** Commit SHAs in memory and `TODO.md` before this date refer to the archived history, not this repo.
 Every credential that was ever in the old repo must be rotated: the archive still holds it.
 **Affects:** `.gitignore`, `.mcp.example.json`, `LICENSE`, `README.md`, mod metadata, `.agent/memory/`
+
+## 2026-12-08 — 26.4: wait for the release; Quilt may use a beta; the 26.3 pin fix rides the 26.4 push (Stage 18)
+**Context:** The owner asked to start on 26.4 "as it dropped today". The live check found that it hasn't: Mojang's manifest
+says release 26.3, and the newest build is `26.4-rc-2`. Fabric API `+26.4` needs `fabricloader >=0.20.0`, and no Quilt
+build (stable 0.30.2 or beta 0.31.0-beta.6) provides more than 0.19.5. CI on `band/26.1` is red, because NeoForge and
+Forge 26.3 now have stable builds and we pin the betas (answer 27).
+**Choice:**
+- Answer 44: wait for the final 26.4, with no RC spike. The prerequisites (pin fixes, Fabric Loader 0.20.1) go in now.
+- Answer 45: answer 27 extends to Quilt. A Quilt beta pin is allowed only when no stable Quilt runs that version, and
+  only if the full suite passes on it.
+- Answer 46: the 26.3 pin fix goes into the 26.4 push, and doesn't get a release of its own.
+**Why:** It's the owner's call. RC pins would be thrown away at release. One push costs about 200 runner-minutes,
+and one combined push saves one of the roughly nine green pushes a month that fit the free limit.
+**Rejected:** spiking on rc-2 (the owner declined); releasing the 26.3 fix on its own (an extra CI run); dropping
+Quilt from 26.4 by default (answer 45 prefers a beta).
+**Open:** If no Quilt build can load Fabric API 26.4 when it ships, that's blocker B1 in `TODO.md` Stage 18.
+**Affects:** `gradle.properties`, `tools/check_pins.py`, `tools/release.py`, `TODO.md` Stage 18
