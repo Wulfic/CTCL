@@ -1121,7 +1121,7 @@ release ships **one** jar: `ctcl-<v>+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`.
       - `ea2508e` (band/26.1) `docs`: README (a per-version loader-floor table, one jar), TESTING.md (the declared ranges are read
         from the staged 1.2.0 jar), and the stale stable-only comment in `settings.gradle` (`gradlew help` exits 0).
       - `8fb8130` (main) `docs`: BANDS.md row, pin rule, `check_pins.py` in `plan`, the beta marks, and the cost estimate.
-- [ ] 16.6 Pre-push: back up v1.1.0 (gated), merge main → band, and record the push in `state.md`. Then push `main` and
+- [x] 16.6 Pre-push: back up v1.1.0 (gated), merge main → band, and record the push in `state.md`. Then push `main` and
       `band/26.1` (answer 35: the owner approved the push once everything else is done), watch the run, and record the
       measured minutes in `BANDS.md` and `state.md`.
       **Owner answers (2026-10-01):**
@@ -1179,6 +1179,15 @@ release ships **one** jar: `ctcl-<v>+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`.
       (`2e63d34`): `contains`, a self-test that prints the prompt first (red before the fix), and the reader logs a stream that
       closes after a kill. Green locally: both self-tests, 116 tool tests, Forge 26.2 smoke PASS, and Forge 26.2 prod server 13/13.
       If the retry also times out on CI, stop and ask about `earlyWindowControl = false` (it would reverse answer 43).
+      ✅ **Done (2026-10-01): run 36920611950 on `8374989` is green on all 17 jobs and released `v1.2.0+26.1-26.3`.** Keep-1 deleted
+      v1.1.0's release and tag (backed up in `~/.ctcl-backups/release-v1.1.0+26.1-26.3/`).
+      - Asset: `ctcl-1.2.0+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar` (68719 B, sha256 `2e069848…`). Compared with the swept local jar,
+        every class is byte-identical. The only differences are Loom's `Fabric-Loom-Client-Only-Entries` order (file listing order
+        differs on Linux and Windows) and line endings in `pack.mcmeta` and the two mixin jsons (Windows CRLF checkout).
+      - Forge's window-timeout retry didn't fire in this run.
+      - Minutes: 195 runner-min (203 billed) for the green run, recorded in `BANDS.md`. The whole of 16.6 used about 660 billed
+        minutes: 217 for the first push, about 30 for the rerun (the jobs API can't separate rerun jobs from reused ones, so this
+        is approximate), 213 for the second push, and 203 for the third.
       - *Merge:* main → band is docs-only (memory, `BANDS.md`, `TODO.md`) and `git merge-tree` reports no conflicts. Since the
         green sweep (`5b04a79`), the band changed only `release.py` + tests, a `settings.gradle` comment, and docs. So the
         re-check is the tool tests, `gradlew help`, and the plan job's commands (`check_pins.py` live, `release.py plan`).
@@ -1190,6 +1199,101 @@ release ships **one** jar: `ctcl-<v>+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`.
 
 ---
 
+## Stage 17 — Public release in a fresh repo (Tier 2, owner answers 2026-10-22) ✅ 2026-10-22
+
+Owner answers: the new repo takes `Wulfic/CTCL`; the old one becomes `Wulfic/CTCL-private-archive`, archived. Dev notes
+are kept, redacted. Both releases are recreated. License: MIT. Decision: `decisions.md` 2026-10-22.
+
+**Not doing:** deleting the old repo, its releases, or the old local folder; rewriting old history; rotating credentials
+(owner only); carrying over the local-only tags `backup/26.1-pre-split` and `v1.0.0+26.1-26.3`, issues, or PRs.
+
+- [x] 17.1 Stage the fresh repo from `main` `dfb7f79`, `band/26.1` `8374989`, `band/1.21.11` `d7c8b90`: one commit per
+  branch (`main` the root, each band its child), authored with the GitHub noreply address.
+- [x] 17.2 Scrub: `.env` and both MCP configs untracked and gitignored, `.mcp.example.json` added; LAN hosts, local
+  paths, and "stays private" remarks redacted; ARR → MIT in `LICENSE`, README, and all six mod metadata files.
+- [x] 17.3 Verify: a scan with the literal old secret values plus token/IP/path regexes over every committed blob: 0
+  hits (the same scan finds 42 in the old `band/26.1`). Only the intended files differ from the old tips; every other
+  blob is byte-identical. Python tool tests and `gradlew build` green.
+- [x] 17.4 Back up both releases → `~/.ctcl-backups/public-migration/` (sha256 matches GitHub's digests).
+- [x] 17.5 `gh repo rename CTCL-private-archive -R Wulfic/CTCL`, then repoint the old folder's `origin` at once.
+  **Undo:** `gh repo rename CTCL -R Wulfic/CTCL-private-archive` (before 17.6 only).
+- [x] 17.6 `gh repo create Wulfic/CTCL --private`; Actions off; push `main`, the two tags, both bands. **Undo:** delete
+  the new repo (nothing public yet).
+- [x] 17.7 Recreate both releases from the backup; verify the asset sha256s. Actions back on.
+- [x] 17.8 `gh repo archive Wulfic/CTCL-private-archive --yes`. **Undo:** `gh repo unarchive Wulfic/CTCL-private-archive`.
+- [x] 17.9 Owner go → `gh repo edit Wulfic/CTCL --visibility public`. **No real undo**: treat anything public as permanent.
+- [x] 17.10 The local `CTCL` folder stays put: its `.git` was swapped for the clean one, so it mirrors `Wulfic/CTCL`
+  exactly, with the untracked `.env` / MCP configs still in place. Old `.git` → `~/.ctcl-backups/ctcl-private.git`.
+
+## Stage 18 — Minecraft 26.4 on `band/26.1` (Tier 2, owner answers 44–48, 2026-12-08/09)
+
+**Goal:** `band/26.1` covers 26.4 for every loader that has a build for it, by `BANDS.md` rule 1: add the pins and run
+the suite. A band is cut only if the mod's own code has to differ. From now on the release ships **one jar per loader**
+(answer 48). CI on `band/26.1` is green again.
+
+**Facts (checked 2026-12-09 against the live APIs):**
+- **26.4 is out** (Mojang release 2026-12-08). Fabric API `0.169.3+26.4` needs `fabricloader >=0.20.0`, `java >=25`,
+  `minecraft ~26.4-`. Fabric Loader 0.20.1 is stable and ships sponge-mixin `0.17.5+mixin.0.8.7`.
+- Fabric's example mod has no 26.4 branch yet. Newest stable Loom is 1.19.7; we're on 1.17.21 (try it first).
+- **Quilt can't run 26.4** (blocker B1): stable 0.30.2 and beta 0.31.0-beta.6 both provide `fabricloader` 0.19.5.
+- NeoForge has `26.4.0.0-beta` … `26.4.0.4-beta`, no stable 26.4 build. Forge has no 26.4 build at all.
+- Forge 26.2's recommended build moved to 65.1.7 (26.1.2's is still 64.1.5; 64.1.6 is latest-only).
+
+**Owner answers:**
+- **44** (12-08): Wait for the final 26.4. There's no RC spike. Do the prerequisites now.
+- **45** (12-08): Quilt on 26.4 may use a beta pin when no stable Quilt runs 26.4, if the full suite passes on it.
+  *Moot for now: no Quilt build at all runs 26.4 (answer 47).*
+- **46** (12-08): The 26.3 pin fix goes into the 26.4 push (one CI run). It doesn't get its own release.
+- **47** (12-09): Drop Quilt for now (B1). It comes back once a Quilt build provides `fabricloader >=0.20.0`.
+- **48** (12-09): From now on, **one jar per loader**: `…+<range>-Fabric.jar`, `…+<range>-NeoForge.jar`,
+  `…+<range>-Forge.jar`, each covering that loader's own range. (Asked and confirmed over mcMMO's layout, which is one
+  jar per Minecraft line with every loader inside.) This replaces Stage 14.8's "one merged jar per range".
+
+**Approach:** local commits on `band/26.1`, swept locally, then one push (answer 46). The expected release is
+`ctcl-1.3.0+26.1-26.4-Fabric.jar`, `ctcl-1.3.0+26.1-26.4-NeoForge.jar`, and `ctcl-1.3.0+26.1-26.3-Forge.jar` (Forge
+joins 26.4 when it has a build).
+**Not doing:** a 26.4 band; RC or snapshot pins; pre-release (`-alpha`/`-SNAPSHOT`) Loom or Gradle; ModDevGradle or
+ForgeGradle bumps unless 26.4 needs them; any change to `band/1.21.11`; Modrinth or CurseForge; deleting the Quilt
+harness (it stays dormant for Quilt's return); deleting `mergeReleaseJars` or its guard tests in `checkReleaseJarMerge`
+(the one-jar copy still goes through it, and deleting a test needs the owner's say-so).
+**Blast radius:** the pin and loader bumps change what every jar is tested on; the sweep catches it. The jar-layout change
+changes what CI stages and publishes; `test_release.py` and `release.py publish`'s own checks (each jar declares exactly
+the loaders its name lists) catch it. The push releases a new version (outward-facing; the owner confirms first).
+Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl-backups/` and verify the sha256s first.
+
+- [x] 18.1 Prerequisites, `c91489e` (2026-12-09): `neoforge.26.3=26.3.0.119`; `forge.26.3=66.1.11` (26.3 out of
+  `forge_beta_versions`); `forge.26.1.2=64.1.5`; `forge.26.2=65.1.7`; `loader_version=0.20.1`, sponge-mixin 0.17.5.
+  Proof: `check_pins.py` exit 0 with 0 notices, 116 tool tests green, base `./gradlew build` green (13/13 on all three).
+- [ ] 18.2 One jar per loader (answer 48), commit `feat(release): one jar per loader`:
+  - `build.gradle` `releaseJars`: one jar per loader project, named `<archives>-<v>+<that loader's label>-<its loaders>.jar`,
+    copied byte for byte; it fails if two projects would write the same name. Comments in `gradle/release.gradle`,
+    `neoforge/build.gradle`, `forge/build.gradle` stop saying "merges".
+  - `tools/release.py` `loader_jars`: one `ReleaseJar` per loader (Quilt rides on the Fabric jar's name when pinned on every
+    Fabric version). Tests in `test_release.py`: two loaders on the same range give two jars; the existing name and notes
+    expectations move to per-loader names.
+  - Proof: tool tests green; base `build releaseJars` writes three jars, each with exactly one loader's metadata.
+- [ ] 18.3 Drop Quilt (answer 47), commit `build(quilt): drop quilt until it provides fabricloader 0.20`: remove the
+  `quilt_loader.*` pins (`quilt_installer_version` stays for the dormant harness). The Fabric jar becomes `…-Fabric.jar`
+  and CI's Quilt steps skip (`quilt=false`). Proof: `release.py plan` lists no Quilt; the base build is green.
+- [ ] 18.4 26.4: `fabric_api.26.4=0.169.3+26.4` and `neoforge.26.4=26.4.0.4-beta` (the newest beta at push time, per
+  answer 27). Bump Loom or Gradle (stable only) if, and only if, 26.4 needs it. Full suite on `-Pminecraft_version=26.4`
+  for Fabric and NeoForge, then `checkReleaseJarBytes` and the production gametests. If code breaks, replace the call with
+  one that exists on every version in the band. If there is none, stop and ask (a new band).
+- [ ] 18.5 Forge on 26.4 once it has a build (a beta per answer 27). Until then Forge skips 26.4 and its jar stays `+26.1-26.3`.
+- [ ] 18.6 Sweep everything 18.1–18.4 changed (`TESTING.md`): Fabric on every pin (loader 0.20.1), NeoForge 26.3 and 26.4,
+  Forge 26.1.2, 26.2, 26.3, all against the staged per-loader jars. Run it in the session that reads it.
+- [ ] 18.7 Docs: `BANDS.md` (table, rule text for one jar per loader; on `main`, then merged main → band), `TESTING.md`
+  (versions, jar names, Quilt dormant), README (support table without Quilt, which jar to download).
+- [ ] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
+  green run releases. Record the runner minutes in `BANDS.md`.
+
+**Blocker B1 — resolved by answer 47:** Quilt is dropped until a Quilt build provides `fabricloader >=0.20.0`. Then:
+the `quilt_loader.*` pins on every Fabric version (answer 45 allows a beta), the Quilt suite, and 18.3's old item (Quilt
+beta support in `check_pins.py` and `release.py`, with tests feeding a beta pin while a stable build exists).
+
+**Rollback:** 18.1–18.7 are local commits until 18.8: `git revert <sha>` on `band/26.1`. After 18.8: CI logs the
+deleted tag's sha (`git tag <tag> <sha> && git push origin <tag>`), and the old release comes back from the backup.
+
 ## Owner follow-ups (post-release)
 - [ ] `TESTING.md` LAN checklist on 1.21.11 (old 6.1) with a second client and a vanilla guest.
 - [ ] `TESTING.md` LAN checklist on 26.x (old 7.8b).
@@ -1200,7 +1304,8 @@ release ships **one** jar: `ctcl-<v>+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`.
   - the throwaway `ci/26.1-forge-hang` (`6fd25d4`) deleted, local and remote.
 - [ ] **Forge 26.1.2 restart hang** (`gotchas.md` 2026-10-01): it hung once in 8 CI runs, in vanilla's shutdown loop. If a run fails with
   `didn't exit within`, read `<console>-threads.txt` in the failure artifact before anything else.
-- [ ] Rotate the `ghp_` PAT that is in the git history.
+- [ ] **Rotate every credential that was ever in the old repo** (it is archived, not deleted): the GitHub PAT, the
+  Context7 key, and every password in `.env`. Then update the local `.env` / `.mcp.json`.
 
 ---
 
