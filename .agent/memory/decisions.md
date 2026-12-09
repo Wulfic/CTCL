@@ -797,3 +797,21 @@ and one combined push saves one of the roughly nine green pushes a month that fi
 Quilt from 26.4 by default (answer 45 prefers a beta).
 **Open:** If no Quilt build can load Fabric API 26.4 when it ships, that's blocker B1 in `TODO.md` Stage 18.
 **Affects:** `gradle.properties`, `tools/check_pins.py`, `tools/release.py`, `TODO.md` Stage 18
+
+## 2026-12-09 — One jar per loader; Quilt dropped until it can load Fabric API 26.4 (Stage 18, answers 47–48)
+**Context:** 26.4 shipped on 2026-12-08. Fabric API 26.4 needs `fabricloader >=0.20.0`, and no Quilt build (stable
+0.30.2 or beta 0.31.0-beta.6) provides more than 0.19.5 (blocker B1). Our build and `release.py` need Quilt on every
+Fabric version or on none. Forge has no 26.4 build, so the release splits by range either way.
+**Choice:**
+- Answer 47: drop the `quilt_loader.*` pins. Quilt returns once a Quilt build provides `fabricloader >=0.20.0`.
+- Answer 48: ship **one jar per loader** from now on (`…+26.1-26.4-Fabric.jar`, `…+26.1-26.4-NeoForge.jar`,
+  `…+26.1-26.3-Forge.jar`), each covering that loader's own range. `releaseJars` copies each loader's jar; nothing merges.
+**Why:** The owner's call. A player picks the jar for their loader, and one loader's range no longer changes another
+loader's jar name. The owner pointed at mcMMO as the model, but mcMMO ships one jar per Minecraft line with every
+loader inside; asked directly, the owner chose one jar per loader.
+**Rejected:** mcMMO's per-Minecraft-line jars (the owner chose per loader); holding the release for Quilt; a narrower
+Quilt range (the most new code, for a loader that can't run the newest version anyway).
+**Kept:** `mergeReleaseJars` and its `checkReleaseJarMerge` guard tests (the one-jar copy runs through it; deleting tests
+needs the owner's say-so), and the dormant Quilt harness for Quilt's return.
+**Supersedes:** 2026-09-29 "one merged jar per range" and Stage 16's one-jar goal (answer 28's split is now the norm).
+**Affects:** `build.gradle`, `tools/release.py`, `tools/test_release.py`, `gradle.properties`, README, TESTING, BANDS
