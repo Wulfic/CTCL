@@ -9,9 +9,10 @@ plugins {
 
 apply from: rootProject.file('gradle/release.gradle')
 
-// One release jar per Minecraft range (TODO 14.8): ./gradlew releaseJars writes build/release/ctcl-<v>+<label>-<Loaders>.jar,
-// merging the loaders whose release builds share a label. Only a build with no -Pminecraft_version is a release build
-// for every loader, so the task exists only then. Each loader project publishes ext.releaseJar = [label, loaders, jar].
+// One release jar per loader (owner answer 48, decisions.md 2026-12-09): ./gradlew releaseJars copies each loader project's
+// jar to build/release/ctcl-<v>+<its label>-<its loaders>.jar, byte for byte. Only a build with no -Pminecraft_version is
+// a release build for every loader, so the task exists only then. Each loader project publishes
+// ext.releaseJar = [label, loaders, jar]; the Fabric jar's loaders are Fabric, plus Quilt when Quilt is pinned.
 def releaseDir = layout.buildDirectory.dir("release")
 def loaderProjects = { -> subprojects.findAll { it.name != "common" } }
 
@@ -102,7 +103,7 @@ def checkReleaseJarMerge = tasks.register("checkReleaseJarMerge") {
 if (gradle.startParameter.projectProperties.minecraft_version == null) {
 	tasks.register("releaseJars") {
 		group = "build"
-		description = "Writes one release jar per Minecraft range to build/release, merging the loaders that share it."
+		description = "Writes one release jar per loader to build/release, each a byte-identical copy of that loader's jar."
 		dependsOn checkReleaseJarMerge
 		dependsOn { loaderProjects().findAll { it.ext.has("releaseJar") }.collect { it.releaseJar.jar } }
 		inputs.files { loaderProjects().findAll { it.ext.has("releaseJar") }.collect { it.releaseJar.jar } }
@@ -119,20 +120,18 @@ if (gradle.startParameter.projectProperties.minecraft_version == null) {
 			if (unknown) {
 				throw new GradleException("Unknown loader(s) ${unknown}: add them to loaderOrder and loaderOwned in gradle/release.gradle")
 			}
-			def plan = jars.groupBy { it.label }.collectEntries { label, group ->
-				def sorted = group.sort { loaderOrder.indexOf(it.loaders.first()) }
-				def loaders = sorted*.loaders.flatten()
-				if (loaders.unique(false).size() != loaders.size()) {
-					throw new GradleException("A loader appears twice in the ${label} group: ${loaders}")
+			def plan = [:]
+			jars.sort { loaderOrder.indexOf(it.loaders.first()) }.each { jar ->
+				def name = "${project.archives_base_name}-${project.mod_version}+${jar.label}-${jar.loaders.join('-')}.jar".toString()
+				if (plan.containsKey(name)) {
+					throw new GradleException("Two loader projects would both write ${name}: each loader ships its own jar")
 				}
-				def files = sorted.collect { it.jar.get().archiveFile.get().asFile }
-				files.each { file ->
-					def expected = "${project.archives_base_name}-${project.mod_version}+${label}-"
-					if (!file.name.startsWith(expected)) {
-						throw new GradleException("${file.name} doesn't start with ${expected}: its version isn't this release's")
-					}
+				def file = jar.jar.get().archiveFile.get().asFile
+				def expected = "${project.archives_base_name}-${project.mod_version}+${jar.label}-"
+				if (!file.name.startsWith(expected)) {
+					throw new GradleException("${file.name} doesn't start with ${expected}: its version isn't this release's")
 				}
-				[("${project.archives_base_name}-${project.mod_version}+${label}-${loaders.join('-')}.jar".toString()): files]
+				plan[name] = [file]
 			}
 
 			// Never deletes: a jar this run won't write (an older version's, say) fails the task rather than shipping with it.

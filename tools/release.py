@@ -2,8 +2,9 @@
 
 Each band branch `band/<B>` owns the tags `v<x.y.z>+<B>` and `v<x.y.z>+<B>-<last>`. The band
 name is its lowest Minecraft version, and the label after `+` is the band's Minecraft range
-(`26.1-26.3`). A release carries one jar per loader range (TODO 14.8), each named
-`ctcl-<x.y.z>+<its range>-<Loaders>.jar`; a single-project band's one jar has no loaders suffix.
+(`26.1-26.4`). A release carries one jar per loader (owner answer 48), each named
+`ctcl-<x.y.z>+<that loader's range>-<Loader>.jar` (the Fabric jar adds `-Quilt` when Quilt is pinned on every Fabric
+version); a single-project band's one jar has no loaders suffix.
 
     python tools/release.py plan --branch band/26.1
         Prints key=value lines (also appended to $GITHUB_OUTPUT): the band, base version, other
@@ -127,7 +128,8 @@ class LoaderRange:
 
 @dataclass(frozen=True)
 class ReleaseJar:
-    """One release jar: the loaders whose release builds share a label (gradle/release.gradle releaseJars)."""
+    """One release jar: one loader's release build (the root build.gradle's releaseJars, owner answer 48). The Fabric jar
+    also lists Quilt, which loads it."""
     label: str
     loaders: tuple[LoaderRange, ...]
     suffixed: bool = True
@@ -191,16 +193,17 @@ def beta_pins(props: dict[str, str], prefix: str, pins: Sequence[str]) -> tuple[
 
 
 def loader_jars(props: dict[str, str], fabric_pins: list[str], fabric_label: str) -> tuple[tuple[ReleaseJar, ...], bool]:
-    """Every release jar of a multi-project band, and whether Quilt is supported."""
+    """Every release jar of a multi-project band, one per loader in LOADER_ORDER, and whether Quilt is supported."""
     quilt_pins = pins_for(props, "quilt_loader")
     stray = sorted(set(quilt_pins) - set(fabric_pins), key=version_key)
     if stray:
         raise ReleaseError(f"quilt_loader pins for {stray} have no fabric_api pin: Quilt runs the Fabric jar")
     if quilt_pins and quilt_pins != fabric_pins:
         raise ReleaseError(f"Quilt is pinned for {quilt_pins} but Fabric for {fabric_pins}: pin Quilt on every version or none")
-    ranges = {fabric_label: [LoaderRange("Fabric", tuple(fabric_pins))]}
+    fabric = [LoaderRange("Fabric", tuple(fabric_pins))]
     if quilt_pins:
-        ranges[fabric_label].append(LoaderRange("Quilt", tuple(quilt_pins)))
+        fabric.append(LoaderRange("Quilt", tuple(quilt_pins)))
+    jars = [ReleaseJar(fabric_label, tuple(fabric))]
     fabric_lines = {release_line(v) for v in fabric_pins}
     for prefix, loader in LOADER_PROJECTS.items():
         pins = pins_for(props, prefix)
@@ -209,10 +212,8 @@ def loader_jars(props: dict[str, str], fabric_pins: list[str], fabric_label: str
         outside = [v for v in pins if version_key(v) < version_key(fabric_pins[0]) or release_line(v) not in fabric_lines]
         if outside:
             raise ReleaseError(f"{loader} pins {outside} fall outside the band's range {fabric_label}")
-        ranges.setdefault(loader_label(loader, pins), []).append(LoaderRange(loader, tuple(pins), beta_pins(props, prefix, pins)))
-    jars = tuple(ReleaseJar(label, tuple(sorted(group, key=lambda r: LOADER_ORDER.index(r.loader))))
-                 for label, group in sorted(ranges.items(), key=lambda item: min(LOADER_ORDER.index(r.loader) for r in item[1])))
-    return jars, bool(quilt_pins)
+        jars.append(ReleaseJar(loader_label(loader, pins), (LoaderRange(loader, tuple(pins), beta_pins(props, prefix, pins)),)))
+    return tuple(sorted(jars, key=lambda jar: LOADER_ORDER.index(jar.loaders[0].loader))), bool(quilt_pins)
 
 
 def band_layout(branch: str, props: dict[str, str]) -> Band:

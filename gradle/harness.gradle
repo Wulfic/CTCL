@@ -71,8 +71,7 @@ def loaderHarness = { Map spec ->
 	// With -Pctcl_prod_mods=<dir> (holding the release jar and its gametest jar, both built on the base), the harness
 	// proves the shipped bytes run on each pin; checkReleaseJarBytes proves they're what that pin compiles. Without the
 	// property, this build's own jars are used. From a directory, only the jars whose names list this loader
-	// (gradle/release.gradle), so it may hold every loader's jars, and a merged ctcl-<v>+<label>-Forge-NeoForge.jar
-	// serves both.
+	// (gradle/release.gradle), so it may hold every loader's jars (one per loader, owner answer 48).
 	def prodModsDir = project.findProperty("ctcl_prod_mods")
 	def prodJars = prodModsDir ? fileTree(prodModsDir) { include "*.jar" }.filter { loader in jarLoaders(it.name) } : files(tasks.named("jar"), spec.gametestJar)
 	def prodLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }

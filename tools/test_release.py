@@ -30,7 +30,7 @@ PINS_26 = {
     "fabric_api.26.2": "0.161.0+26.2",
     "fabric_api.26.3": "0.161.0+26.3",
 }
-# band/26.1 at v1.1.0: every loader, NeoForge and Forge on their stable pins only, so two jars.
+# band/26.1 at v1.1.0: every loader, NeoForge and Forge on their stable pins only.
 PINS_26_ALL = {
     **PINS_26,
     **{f"quilt_loader.{mc}": "0.30.1" for mc in ("26.1", "26.1.1", "26.1.2", "26.2", "26.3")},
@@ -203,24 +203,29 @@ class PlanTest(unittest.TestCase):
 
 
 class ReleaseJarsTest(unittest.TestCase):
-    """The expected jars mirror gradle/release.gradle, fabric/build.gradle, and gradle/pins.gradle."""
+    """The expected jars mirror the root build.gradle's releaseJars, fabric/build.gradle, and gradle/pins.gradle: one jar
+    per loader (owner answer 48), and Quilt rides on the Fabric jar."""
 
     def names(self, props, version="1.1.0", branch="band/26.1"):
         band = release.band_layout(branch, props)
         return [jar.name(band.archives, version) for jar in band.jars]
 
-    def test_todays_band_ships_two_jars(self):
+    def test_each_loader_ships_its_own_jar(self):
         self.assertEqual(self.names(PINS_26_ALL), [
             "ctcl-1.1.0+26.1-26.3-Fabric-Quilt.jar",
-            "ctcl-1.1.0+26.1.2-26.2-Forge-NeoForge.jar",
+            "ctcl-1.1.0+26.1.2-26.2-Forge.jar",
+            "ctcl-1.1.0+26.1.2-26.2-NeoForge.jar",
         ])
 
-    def test_loaders_on_the_same_range_share_one_jar(self):
-        props = dict(PINS_26_ALL)
-        for mc in ("26.1", "26.1.1", "26.3"):
-            props[f"neoforge.{mc}"] = "x"
-            props[f"forge.{mc}"] = "y"
-        self.assertEqual(self.names(props), ["ctcl-1.1.0+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar"])
+    def test_loaders_on_the_same_range_still_get_a_jar_each(self):
+        # Owner answer 48: one jar per loader, even where the ranges match (it replaced one merged jar per range).
+        self.assertEqual(self.names(PINS_26_BETAS), [
+            "ctcl-1.1.0+26.1-26.3-Fabric-Quilt.jar",
+            "ctcl-1.1.0+26.1-26.3-Forge.jar",
+            "ctcl-1.1.0+26.1-26.3-NeoForge.jar",
+        ])
+        band = release.band_layout("band/26.1", PINS_26_BETAS)
+        self.assertTrue(all(len({r.loader for r in jar.loaders} - {"Quilt"}) == 1 for jar in band.jars))
 
     def test_quilt_joins_only_when_pinned(self):
         props = {k: v for k, v in PINS_26_ALL.items() if not k.startswith("quilt_loader.")}
@@ -298,10 +303,10 @@ class BetaMarksTest(unittest.TestCase):
 
     def test_notes_mark_beta_versions_and_name_the_builds(self):
         notes = self.notes(PINS_26_BETAS)
-        jar = "ctcl-1.2.0+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar"
-        self.assertIn(f"| `{jar}` | Fabric | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 |", notes)
-        self.assertIn(f"| `{jar}` | NeoForge | 26.1 (beta), 26.1.1 (beta), 26.1.2, 26.2, 26.3 (beta) |", notes)
-        self.assertIn(f"| `{jar}` | Forge | 26.1 (beta), 26.1.1 (beta), 26.1.2, 26.2, 26.3 (beta) |", notes)
+        jar = "ctcl-1.2.0+26.1-26.3-{}.jar"
+        self.assertIn(f"| `{jar.format('Fabric-Quilt')}` | Fabric | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 |", notes)
+        self.assertIn(f"| `{jar.format('NeoForge')}` | NeoForge | 26.1 (beta), 26.1.1 (beta), 26.1.2, 26.2, 26.3 (beta) |", notes)
+        self.assertIn(f"| `{jar.format('Forge')}` | Forge | 26.1 (beta), 26.1.1 (beta), 26.1.2, 26.2, 26.3 (beta) |", notes)
         builds = next(line for line in notes.splitlines() if line.startswith("(beta)"))
         self.assertIn("NeoForge 26.1.0.19-beta on 26.1, 26.1.1.15-beta on 26.1.1, 26.3.0.39-beta on 26.3", builds)
         self.assertIn("Forge 62.0.9 on 26.1, 63.0.2 on 26.1.1, 66.0.9 on 26.3", builds)
@@ -311,22 +316,28 @@ class BetaMarksTest(unittest.TestCase):
         self.assertNotIn("(beta)", self.notes(PINS_26_ALL))
         self.assertNotIn("(beta)", self.notes(PROPS_1_21_11, "band/1.21.11"))
 
-    def test_gradle_properties_plan_one_jar_on_every_loader_and_pin(self):
-        # The band as committed: one jar, and a verify job per loader and pin but Fabric's base (owner answer 34).
+    def test_gradle_properties_plan_one_jar_per_loader(self):
+        # The band as committed: a jar per pinned loader, each named for its own pins, and a verify job per loader and
+        # pin but Fabric's base (owner answers 34, 48).
         props = release.read_properties(GRADLE_PROPERTIES)
         band = release.band_layout("band/26.1", props)
-        fabric = release.pins_for(props, "fabric_api")
-        self.assertEqual([jar.name(band.archives, "1.2.0") for jar in band.jars],
-                         [f"ctcl-1.2.0+{band.label}-Fabric-Quilt-Forge-NeoForge.jar"])
-        self.assertEqual({r.loader: list(r.versions) for r in band.jars[0].loaders},
-                         {loader: fabric for loader in ("Fabric", "Quilt", "Forge", "NeoForge")})
-        self.assertEqual(len(band.matrix), (len(fabric) - 1) + 2 * len(fabric))
+        pinned = {"Fabric": release.pins_for(props, "fabric_api"), "Quilt": release.pins_for(props, "quilt_loader"),
+                  **{loader: release.pins_for(props, prefix) for prefix, loader in release.LOADER_PROJECTS.items()}}
+        pinned = {loader: pins for loader, pins in pinned.items() if pins}
+        self.assertEqual([jar.loaders[0].loader for jar in band.jars], [l for l in ("Fabric", "Forge", "NeoForge") if l in pinned])
+        self.assertEqual({r.loader: list(r.versions) for jar in band.jars for r in jar.loaders}, pinned)
+        for jar in band.jars:
+            loaders = "-".join(jar.loader_names)
+            self.assertEqual(jar.name(band.archives, "1.2.0"), f"ctcl-1.2.0+{jar.label}-{loaders}.jar")
+            self.assertEqual(jar.loader_names, ("Fabric", "Quilt") if "Quilt" in jar.loader_names else (jar.loaders[0].loader,))
+        self.assertEqual(len(band.matrix), sum(len(pins) for loader, pins in pinned.items() if loader != "Quilt") - 1)
 
 
 class PublishGuardTest(unittest.TestCase):
     TAG = "v1.1.0+26.1-26.3"
     FABRIC = "ctcl-1.1.0+26.1-26.3-Fabric-Quilt.jar"
-    FORGE = "ctcl-1.1.0+26.1.2-26.2-Forge-NeoForge.jar"
+    FORGE = "ctcl-1.1.0+26.1.2-26.2-Forge.jar"
+    NEOFORGE = "ctcl-1.1.0+26.1.2-26.2-NeoForge.jar"
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -351,7 +362,8 @@ class PublishGuardTest(unittest.TestCase):
 
     def good_jars(self):
         self.jar(self.FABRIC, fabric="1.1.0+26.1-26.3")
-        self.jar(self.FORGE, forge="1.1.0+26.1.2-26.2", neoforge="1.1.0+26.1.2-26.2")
+        self.jar(self.FORGE, forge="1.1.0+26.1.2-26.2")
+        self.jar(self.NEOFORGE, neoforge="1.1.0+26.1.2-26.2")
         self.jar("ctcl-1.1.0+26.1-26.3-Fabric-Quilt-gametest.jar", fabric="1.1.0+26.1-26.3")   # staged too; never shipped
 
     def publish(self, runner, version="1.1.0", sha=SHA_A, branch="band/26.1", notes_file=None):
@@ -371,12 +383,13 @@ class PublishGuardTest(unittest.TestCase):
         self.assertEqual(len(created), 1)
         call = created[0]
         self.assertEqual(call[:4], ["gh", "release", "create", self.TAG])
-        self.assertEqual([Path(a).name for a in call if a.endswith(".jar")], [self.FABRIC, self.FORGE])
+        self.assertEqual([Path(a).name for a in call if a.endswith(".jar")], [self.FABRIC, self.FORGE, self.NEOFORGE])
         self.assertIn(SHA_A, call)
         self.assertEqual(call[call.index("--title") + 1], "CTCL 1.1.0 for Minecraft 26.1-26.3")
         notes = call[call.index("--notes") + 1]
         self.assertIn(f"| `{self.FABRIC}` | Quilt | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 |", notes)
-        self.assertIn(f"| `{self.FORGE}` | NeoForge | 26.1.2, 26.2 |", notes)
+        self.assertIn(f"| `{self.NEOFORGE}` | NeoForge | 26.1.2, 26.2 |", notes)
+        self.assertIn(f"| `{self.FORGE}` | Forge | 26.1.2, 26.2 |", notes)
 
     def test_notes_file_follows_the_jar_table(self):
         self.good_jars()
@@ -406,12 +419,12 @@ class PublishGuardTest(unittest.TestCase):
 
     def test_refuses_a_jar_that_declares_another_version(self):
         self.good_jars()
-        self.jar(self.FORGE, forge="1.1.0+26.1.2-26.2", neoforge="1.1.0+26.1.2")
+        self.jar(self.NEOFORGE, neoforge="1.1.0+26.1.2")
         self.assert_refused(FakeRunner())
 
     def test_refuses_a_name_that_lists_a_loader_the_jar_lacks(self):
         self.good_jars()
-        self.jar(self.FORGE, forge="1.1.0+26.1.2-26.2")
+        self.jar(self.NEOFORGE)
         self.assert_refused(FakeRunner())
 
     def test_refuses_metadata_the_name_does_not_list(self):
@@ -423,6 +436,7 @@ class PublishGuardTest(unittest.TestCase):
         self.good_jars()
         with zipfile.ZipFile(self.dir / self.FORGE, "w") as z:
             z.writestr("META-INF/mods.toml", "[[mods]\nmodId = ")
+        with zipfile.ZipFile(self.dir / self.NEOFORGE, "w") as z:
             z.writestr("META-INF/neoforge.mods.toml", 'modLoader = "javafml"')
         self.assert_refused(FakeRunner())
         (self.dir / self.FORGE).write_bytes(b"not a zip")
@@ -434,7 +448,7 @@ class PublishGuardTest(unittest.TestCase):
 
     def test_rerun_of_a_finished_release_is_a_no_op(self):
         self.good_jars()
-        runner = FakeRunner(tags={self.TAG: SHA_A}, releases=[self.TAG], assets={self.TAG: [self.FORGE, self.FABRIC]})
+        runner = FakeRunner(tags={self.TAG: SHA_A}, releases=[self.TAG], assets={self.TAG: [self.NEOFORGE, self.FORGE, self.FABRIC]})
         self.assertEqual(self.publish(runner), 0)
         self.assertEqual(runner.destructive_calls(), [])
 

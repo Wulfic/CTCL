@@ -1,5 +1,6 @@
-// Release-jar helpers shared by the root's releaseJars, fabric/, and gradle/harness.gradle (TODO 14.8): one jar per
-// Minecraft range, named for every loader it carries (decisions.md 2026-09-29, "one merged jar per range").
+// Release-jar helpers shared by the root's releaseJars, fabric/, and gradle/harness.gradle: one jar per loader, named for
+// the loaders it carries (owner answer 48, decisions.md 2026-12-09). mergeReleaseJars still writes each jar; given one
+// jar it copies it byte for byte, and its merge path and guards (checkReleaseJarMerge) stay from the merged-jar days.
 
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -9,7 +10,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-// The order loaders take in a jar name: the owner's example, ctcl-1.0.0+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar.
+// The order loaders take in a jar name (ctcl-1.3.0+26.1-26.4-Fabric-Quilt.jar) and the order releaseJars writes them in.
 def loaderOrder = ["Fabric", "Quilt", "Forge", "NeoForge"]
 
 // The entries only a loader's own build writes: its metadata and its entrypoint package. Every other entry is common/'s

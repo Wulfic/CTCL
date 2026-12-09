@@ -27,7 +27,7 @@ base {
 tasks.named("jar", Jar) {
 	archiveClassifier = "NeoForge"
 }
-// The root's releaseJars merges this jar with every other loader's of the same label (gradle/release.gradle).
+// The root's releaseJars copies this jar into build/release as the NeoForge release jar (owner answer 48).
 if (plan.isReleaseBuild) {
 	ext.releaseJar = [label: plan.label, loaders: ["NeoForge"], jar: tasks.named("jar", Jar)]
 }

@@ -33,7 +33,7 @@ tasks.named("jar", Jar) {
 	// Forge reads mixin configs only from the manifest; NeoForge's [[mixins]] are invisible to it (gotchas.md 2026-09-29).
 	manifest.attributes("MixinConfigs": "ctcl.mixins.json,ctcl.client.mixins.json")
 }
-// The root's releaseJars merges this jar with every other loader's of the same label (gradle/release.gradle).
+// The root's releaseJars copies this jar into build/release as the Forge release jar (owner answer 48).
 if (plan.isReleaseBuild) {
 	ext.releaseJar = [label: plan.label, loaders: ["Forge"], jar: tasks.named("jar", Jar)]
 }

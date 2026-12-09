@@ -140,7 +140,7 @@ jobs:
       - name: Build the release jars
         if: hashFiles('fabric/build.gradle') != ''
         run: |
-          # releaseJars writes one jar per Minecraft range to build/release, merging the loaders that share it. The
+          # releaseJars copies one jar per loader to build/release (owner answer 48). The
           # prod tasks, not build, make each loader's gametest jar. A band without one of these projects fails here.
           ./gradlew $GRADLE_FLAGS -Pmod_version="$VERSION" releaseJars :fabric:gametestJar :neoforge:gametestJar :forge:gametestJar
       - name: Stage exactly the planned jars
