@@ -17,10 +17,10 @@ NeoForge and Forge assert the 13 CTCL ids by name from the report.
 exist in `fabric/`, `neoforge/`, and `forge/`, and a bare task name runs in every project that has it. Use
 `:fabric:...`, `:neoforge:...`, or `:forge:...`.
 
-**Release jars: one per range** (`decisions.md` "Stage 14.8"). Every loader covers 26.1 – 26.3 today, so on the base
-`./gradlew releaseJars` writes one jar, `build/release/ctcl-<mod>+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`. The
-Fabric, Forge, and NeoForge builds merge into it, and a shared entry with different bytes fails the task. Every harness picks its
-jars from `-Pctcl_prod_mods` by the loaders a jar's name lists, so one directory can hold everything:
+**Release jars: one per loader** (owner answer 48, `decisions.md` 2026-12-09). On the base, `./gradlew releaseJars`
+copies each loader's jar to `build/release`, named for that loader's own range: `ctcl-<mod>+26.1-26.4-Fabric.jar`,
+`ctcl-<mod>+26.1-26.4-NeoForge.jar`, and `ctcl-<mod>+26.1-26.3-Forge.jar` (Forge has no 26.4 build yet). Every harness
+picks its jars from `-Pctcl_prod_mods` by the loaders a jar's name lists, so one directory can hold everything:
 
 ```sh
 ./gradlew releaseJars :fabric:gametestJar :neoforge:gametestJar :forge:gametestJar   # on the base, after build
@@ -34,11 +34,11 @@ test clears its own area first. `./gradlew clean` resets it.
 
 ### Every Minecraft version in the band
 
-This band covers 26.1 – 26.3 from one source. The **release jar** is built on 26.1,
-`ctcl-<mod>+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`, and its `fabric.mod.json` declares
-`["~26.1", "~26.2", "~26.3"]`. With
+This band covers 26.1 – 26.4 from one source. The **Fabric release jar** is built on 26.1,
+`ctcl-<mod>+26.1-26.4-Fabric.jar`, and its `fabric.mod.json` declares
+`["~26.1", "~26.2", "~26.3", "~26.4"]`. With
 `-Pminecraft_version=<v>`, the build makes a jar for that version alone (`~<v>`). CI runs the table
-above for each of `26.1`, `26.1.1`, `26.1.2`, `26.2`, and `26.3` on every push. By hand:
+above for each of `26.1`, `26.1.1`, `26.1.2`, `26.2`, `26.3`, and `26.4` on every push. By hand:
 
 ```sh
 ./gradlew clean build -Pminecraft_version=26.2   # clean: an older version can't load a newer gametest world
@@ -69,7 +69,11 @@ Recompiling only proves the **source** works on each version. Two more checks pr
   exists also checks the **restart restore**: the Nether and the End must each log `Restored N crafting
   table loader(s)` with N ≥ 1 (the tables `DimensionCases` leaves there).
 
-### Quilt
+### Quilt (dormant)
+
+**Quilt is dropped for now** (owner answer 47): Fabric API 26.4 needs `fabricloader >=0.20.0`, and no Quilt build
+provides it yet, so `gradle.properties` has no `quilt_loader.<mc>` pins, the Fabric jar is `-Fabric.jar`, and CI skips
+these steps. The harness stays for Quilt's return; what follows is how it works once the pins are back.
 
 Quilt Loader runs the Fabric jar unchanged. `quilt_loader.<mc>` in `gradle.properties` pins a stable Quilt for
 each version, and the jar is named `-Fabric-Quilt` only while every Fabric pin has one. `checkQuiltFloor`
@@ -89,11 +93,11 @@ python tools/uninstall_check.py --minecraft 26.3 --world fabric/build/run/prodSe
 ### NeoForge
 
 `neoforge.<mc>` in `gradle.properties` pins one NeoForge build per version: the stable build where there is one
-(26.1.2, 26.2), and a beta where there isn't (26.1, 26.1.1, 26.3; owner answer 27). `tools/check_pins.py`, in CI's
+(26.1.2, 26.2, 26.3), and a beta where there isn't (26.1, 26.1.1, 26.4; owner answer 27). `tools/check_pins.py`, in CI's
 `plan` job, checks that rule against NeoForge's Maven and fails closed. `settings.gradle` leaves `neoforge/` out of a
 build with `-Pminecraft_version` set to a version with no pin. The NeoForge build is compiled on NeoForge's base, 26.1,
-and ships inside the release jar. It declares `minecraft [26.1,26.4)`, and for `neoforge` each pin and newer, up to
-the next pinned version (a line's last pin runs to the end of its line).
+and ships as its own jar, `ctcl-<mod>+26.1-26.4-NeoForge.jar`. It declares `minecraft [26.1,26.5)`, and for `neoforge`
+each pin and newer, up to the next pinned version (a line's last pin runs to the end of its line).
 
 The server gametests are vanilla data (test functions plus `test_instance` JSON in the gametest jar), so the same 13
 cases run in development and in a real install. NeoForge turns its own gametest hooks off in every real install
@@ -129,7 +133,8 @@ python tools/uninstall_check.py --minecraft 26.2 --world neoforge/build/run/prod
 `forge.<mc>` pins one Forge build per version: the **recommended** build where there is one (64.1.5 on 26.1.2,
 65.1.7 on 26.2, 66.1.11 on 26.3), and the `-latest` build where there isn't (62.0.9 on 26.1, 63.0.2 on 26.1.1). Forge
 builds carry no beta suffix, so those versions are listed in `forge_beta_versions`, and `check_pins.py` fails if the
-list disagrees with Forge's promotions. The Forge build ships in the same release jar. Its `META-INF/mods.toml`
+list disagrees with Forge's promotions. Forge has no 26.4 build, so it has no 26.4 pin and skips it. The Forge build
+ships as its own jar, `ctcl-<mod>+26.1-26.3-Forge.jar`. Its `META-INF/mods.toml`
 declares `loaderVersion [62,)`, `minecraft [26.1,26.4)`, and `forge [62.0.9,63),[63.0.2,64),[64.1.5,65),[65.1.7,66),[66.1.11,67)`:
 each pin and newer within its major. `checkLoaderRange` (`jar` and `check` depend on it) fails unless every pin
 satisfies those ranges, and unless the gametest mod's `loaderVersion` accepts every pin's FML too.
@@ -177,26 +182,25 @@ every mod removed). A and B run the same loader and the same jar:
 
 | Loader | Minecraft | Jar on A and B | Also install |
 |---|---|---|---|
-| Fabric | any of 26.1 – 26.3 | `ctcl-<mod>+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar` | Fabric Loader, Fabric API |
-| Quilt | any of 26.1 – 26.3 | the same jar | Quilt Loader, Fabric API |
-| NeoForge | any of 26.1 – 26.3 | the same jar | nothing |
-| Forge | any of 26.1 – 26.3 | the same jar | nothing |
+| Fabric | any of 26.1 – 26.4 | `ctcl-<mod>+26.1-26.4-Fabric.jar` | Fabric Loader, Fabric API |
+| NeoForge | any of 26.1 – 26.4 | `ctcl-<mod>+26.1-26.4-NeoForge.jar` | nothing |
+| Forge | any of 26.1 – 26.3 | `ctcl-<mod>+26.1-26.3-Forge.jar` | nothing |
 
 A guest on a different loader than the host isn't supported (`BANDS.md`), so there's no cross-loader step.
 `prodVanillaGuest` already covers a vanilla client joining a dedicated NeoForge or Forge server, but not an
 integrated LAN host.
 
-| # | Step | Fabric | Quilt | NeoForge | Forge |
-|---|---|---|---|---|---|
-| 0 | Minecraft version used | ____ | ____ | ____ | ____ |
-| 1 | **A:** create a singleplayer world, place a crafting table, open it. The button reads `0`. | [ ] | [ ] | [ ] | [ ] |
-| 2 | **A:** click to `5`. Open to LAN. | [ ] | [ ] | [ ] | [ ] |
-| 3 | **B:** join and open the same table. It reads `5`. | [ ] | [ ] | [ ] | [ ] |
-| 4 | **A and B:** both keep the table open. B clicks. A's button updates to match without reopening. | [ ] | [ ] | [ ] | [ ] |
-| 5 | **A:** walk more than 300 blocks away. A furnace smelting inside the 5×5 area keeps smelting (check its output when you return). | [ ] | [ ] | [ ] | [ ] |
-| 6 | **V:** joins with no error, opens the table, crafts normally, and sees no button. | [ ] | [ ] | [ ] | [ ] |
-| 7 | **A:** set tables in the Nether and the End, save and quit, reopen. Every table shows its old number. | [ ] | [ ] | [ ] | [ ] |
-| 8 | **A:** a table exactly on a chunk border, and one at negative X/Z, each load the expected chunks. Check with F3 + G chunk borders and the F3 "Chunks" line. | [ ] | [ ] | [ ] | [ ] |
-| 9 | **A:** press Esc in singleplayer before opening to LAN. A farm in a loaded chunk stops while paused (expected, see README). | [ ] | [ ] | [ ] | [ ] |
+| # | Step | Fabric | NeoForge | Forge |
+|---|---|---|---|---|
+| 0 | Minecraft version used | ____ | ____ | ____ |
+| 1 | **A:** create a singleplayer world, place a crafting table, open it. The button reads `0`. | [ ] | [ ] | [ ] |
+| 2 | **A:** click to `5`. Open to LAN. | [ ] | [ ] | [ ] |
+| 3 | **B:** join and open the same table. It reads `5`. | [ ] | [ ] | [ ] |
+| 4 | **A and B:** both keep the table open. B clicks. A's button updates to match without reopening. | [ ] | [ ] | [ ] |
+| 5 | **A:** walk more than 300 blocks away. A furnace smelting inside the 5×5 area keeps smelting (check its output when you return). | [ ] | [ ] | [ ] |
+| 6 | **V:** joins with no error, opens the table, crafts normally, and sees no button. | [ ] | [ ] | [ ] |
+| 7 | **A:** set tables in the Nether and the End, save and quit, reopen. Every table shows its old number. | [ ] | [ ] | [ ] |
+| 8 | **A:** a table exactly on a chunk border, and one at negative X/Z, each load the expected chunks. Check with F3 + G chunk borders and the F3 "Chunks" line. | [ ] | [ ] | [ ] |
+| 9 | **A:** press Esc in singleplayer before opening to LAN. A farm in a loaded chunk stops while paused (expected, see README). | [ ] | [ ] | [ ] |
 
 Record anything surprising in `.agent/memory/gotchas.md`.
