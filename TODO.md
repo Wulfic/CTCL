@@ -1295,6 +1295,31 @@ Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl
 - [ ] 18.5 Forge on 26.4 once it has a build (a beta per answer 27). Until then Forge skips 26.4 and its jar stays `+26.1-26.3`.
 - [ ] 18.6 Sweep everything 18.1–18.4 changed (`TESTING.md`): Fabric on every pin (loader 0.20.1), NeoForge 26.3 and 26.4,
   Forge 26.1.2, 26.2, 26.3, all against the staged per-loader jars. Run it in the session that reads it.
+  **Owner answers (2026-12-09):**
+  - **49.** Run it now with the second VS Code window (simple-photos, two Gradle 8.9 daemons) open; free commit 17.9 GB.
+  - **50.** The push (18.8) is pre-approved **if the sweep is fully green** (every phase exit 0, reruns only the known 26.3
+    native client crash). Anything else: stop and ask.
+  **Plan:** `sweep.sh` in this session's scratchpad, on `band/26.1` `4e2ab43` (clean tree), `-Pmod_version=1.3.0` on every
+  Gradle call so the swept jars are the ones `plan` ships. Pins as `check_pins.py` (exit 0, 0 notices, 2026-12-09).
+  Three background parts, each under 2 h, each read in this session. **`./gradlew clean` before every pin** (each CI job is a
+  fresh checkout, and 26.4 fails on an older dev world: `gotchas.md` 2026-12-09); this replaces 16.4's "no clean between
+  loader pins".
+  - **Part 1, Fabric and staging (~60 min):** base 26.1: `clean`, root `build` (Fabric, NeoForge, Forge dev suites),
+    `:fabric:runClientGameTest`, `uninstall_check.py`, the tool tests. Staging: `releaseJars` + the three `gametestJar`
+    tasks; `build/release` must hold exactly `plan`'s three jars and each `libs` exactly one `1.3.0` gametest jar; all six
+    are copied to the scratchpad's `release-all/`, which must start empty. Fail closed otherwise. Fabric prod on 26.1:
+    server + client, then the server again (restore). Then 26.1.1, 26.1.2, 26.2, 26.3, 26.4, each as CI's verify job:
+    `clean`, `checkReleaseJarBytes`, `:common:build :fabric:build :fabric:runClientGameTest`, the uninstall check, prod
+    server + client, then the server again (restore).
+  - **Part 2, NeoForge** on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, then **Part 3, Forge** on 26.1 … 26.3, each pin as
+    CI's verify job: `clean`, `:<l>:build`, `checkReleaseJarBytes` + `prodServerGameTest` (13/13, then the restart),
+    the uninstall check on the saved world, `prodClientSmoke` + `prodVanillaGuest`, Fabric → loader → Fabric.
+  - **Passes only if** every phase logs `RESULT … exit 0` and no gametest/prod task is `UP-TO-DATE`. The known 26.3 client
+    native crash (`0xC0000005`/`0xC0000409`, before mod code) gets one rerun of that task. Any other failure stops the part.
+  - **Blast radius:** `clean` deletes every `*/build` (run dirs and dev worlds, all rebuilt by the next step). The three
+    stale local `ctcl-1.0.0+…` jars in the root `build/release` (dev builds, not releases; `clean` doesn't touch that dir
+    and `releaseJars` would fail on them) move to the scratchpad's `local-1.0.0-jars/`, sha1-checked. Undo: move them back.
+    Nothing in git changes.
 - [x] 18.7 Docs: `BANDS.md` (table, rule text for one jar per loader; on `main`, then merged main → band), `TESTING.md`
   (versions, jar names, Quilt dormant), README (support table without Quilt, which jar to download). Band: `f53a507`.
 - [ ] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
