@@ -5,7 +5,9 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"AbstractContainerScreenAccessor",
-		"AbstractRecipeBookScreenAccessor"
+		"AbstractRecipeBookScreenAccessor",
+		"AbstractWidgetAccessor",
+		"RecipeBookComponentAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

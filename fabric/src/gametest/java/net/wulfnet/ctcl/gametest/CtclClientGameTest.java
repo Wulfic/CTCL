@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.wulfnet.ctcl.client.LoaderButtons;
+import net.wulfnet.ctcl.client.mixin.AbstractWidgetAccessor;
 import net.wulfnet.ctcl.core.LoaderSize;
 import net.wulfnet.ctcl.server.CtclServer;
 import net.wulfnet.ctcl.server.LoaderData;
@@ -25,11 +26,11 @@ import net.wulfnet.ctcl.server.LoaderData;
  * The whole loop in a real client and integrated server: open a table, click the button
  * with real mouse input, and read the label and the server's stored size.
  *
- * <p>It uses only calls that exist on every Minecraft version in the band (26.1 – 26.3), so the
- * band builds from one source. Vanilla moved {@code Minecraft#screen} to {@code Gui} in 26.2 and
- * replaced GLFW with SDL in 26.3.
+ * <p>It uses only calls that exist on every Minecraft version in the band (26.1 – 26.4), so the
+ * band builds from one source. Vanilla moved {@code Minecraft#screen} to {@code Gui} in 26.2,
+ * replaced GLFW with SDL in 26.3, and made {@code AbstractWidget#visible} protected in 26.4.
  *
- * <p>The jar built on 26.1 also runs on 26.2 and 26.3 (the production gametests), so it must not
+ * <p>The jar built on 26.1 also runs on 26.2, 26.3, and 26.4 (the production gametests), so it must not
  * use a compile-time constant whose value differs between versions. javac copies those values in.
  * {@code InputConstants.MOUSE_BUTTON_LEFT} is 0 under GLFW and 1 under SDL, so the left button is
  * read at runtime instead.
@@ -133,7 +134,7 @@ public class CtclClientGameTest implements FabricClientGameTest {
 			Screen screen = shown();
 			Button ours = ourButton();
 			for (AbstractWidget other : Screens.getWidgets(screen)) {
-				if (other != ours && other.visible && overlaps(ours, other)) {
+				if (other != ours && ((AbstractWidgetAccessor) other).ctcl$isVisible() && overlaps(ours, other)) {
 					throw new AssertionError("CTCL button overlaps " + other);
 				}
 			}
