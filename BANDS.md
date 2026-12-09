@@ -1,11 +1,11 @@
 # Version bands
 
 CTCL keeps one git branch per **band**: a range of Minecraft versions that share a
-single codebase and build script. A band ships **one release jar per loader range**, named for its
-range and the loaders it holds, for example `ctcl-1.2.0+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`. Loaders with
-different ranges get a jar each (v1.1.0 shipped `...+26.1-26.3-Fabric-Quilt.jar` and
-`...+26.1.2-26.2-Forge-NeoForge.jar`). Each jar is built on its loaders' base (lowest) version and
-declares every release line in its range (`["~26.1", "~26.2", "~26.3"]` for Fabric).
+single codebase and build script. A band ships **one release jar per loader** (owner answer 48, 2026-12-09), named
+for that loader's range: `ctcl-1.3.0+26.1-26.4-Fabric.jar`, `ctcl-1.3.0+26.1-26.4-NeoForge.jar`, and
+`ctcl-1.3.0+26.1-26.3-Forge.jar` (Forge has no 26.4 build yet). Up to 1.2.0 loaders that shared a range were merged
+into one jar (`ctcl-1.2.0+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`). Each jar is built on its loader's base (lowest)
+version and declares every release line in its range (`["~26.1", "~26.2", "~26.3", "~26.4"]` for Fabric).
 `-Pminecraft_version=<mc>` builds a single-version jar, which the per-version test suite uses. CI
 proves the release jar on every pinned version (see **CI and releases** below). Read this before
 any port or cross-version fix.
@@ -15,14 +15,14 @@ any port or cross-version fix.
 | Branch | Minecraft | Loaders (range → jar) | Java | Build | Status |
 |---|---|---|---|---|---|
 | `band/1.21.11` | 1.21.11 | Fabric: 1.21.11 → `+1.21.11` | 21 | `net.fabricmc.fabric-loom-remap` 1.17.21 + `officialMojangMappings()` | released `v1.0.0+1.21.11`; owner LAN check pending |
-| `band/26.1` | 26.1 – 26.1.2, 26.2, 26.3 | Fabric, Quilt, Forge, NeoForge: 26.1 – 26.3 → `+26.1-26.3-Fabric-Quilt-Forge-NeoForge` | 25 | multi-project (`common/` + `fabric/` + `neoforge/` + `forge/`), non-remap `net.fabricmc.fabric-loom` 1.17.21, `net.neoforged.moddev` 2.0.148, ForgeGradle 7.0.40, Gradle 9.5.1 | released `v1.1.0+26.1-26.3` (two jars); the one four-loader jar passes on every loader and pin locally and ships in 1.2.0; owner LAN check pending |
+| `band/26.1` | 26.1 – 26.1.2, 26.2, 26.3, 26.4 | Fabric: 26.1 – 26.4 → `+26.1-26.4-Fabric`; NeoForge: 26.1 – 26.4 → `+26.1-26.4-NeoForge`; Forge: 26.1 – 26.3 → `+26.1-26.3-Forge`. Quilt dropped until it provides fabricloader 0.20 (answer 47) | 25 | multi-project (`common/` + `fabric/` + `neoforge/` + `forge/`), non-remap `net.fabricmc.fabric-loom` 1.19.7, `net.neoforged.moddev` 2.0.148, ForgeGradle 7.0.40, Gradle 9.8.2 | released `v1.2.0+26.1-26.3` (one four-loader jar); 1.3.0 (26.4, one jar per loader) in progress, TODO Stage 18; owner LAN check pending |
 
 Keep the **Minecraft** and **Loaders** columns in sync with each band's `gradle.properties` pins: `fabric_api.<mc>`,
 `quilt_loader.<mc>`, `neoforge.<mc>`, and `forge.<mc>`. NeoForge and Forge pin each version's stable build (for
 Forge, its *recommended* build), and a beta only where that version has no stable one (owner answer 27).
 `forge_beta_versions` marks Forge's betas, because Forge builds carry no suffix. CI's `tools/check_pins.py` enforces
-the rule. A loader skips a version it has no pin for, so its range can be narrower than the band's. Quilt joins the
-Fabric jar's name only while every Fabric pin has a Quilt pin.
+the rule. A loader skips a version it has no pin for, so its jar's range can be narrower than the band's. Quilt rides on
+the Fabric jar and joins its name only while every Fabric pin has a Quilt pin.
 
 Guests on a LAN world or server run the **host's loader** with CTCL, or no mods at all. A guest on a different loader
 with CTCL (a Fabric client joining a NeoForge host) isn't supported or tested.
@@ -32,7 +32,7 @@ with CTCL (a Fabric client joining a NeoForge host) isn't supported or tested.
 1. **Cut a band only for a major code change** (the owner's rule, 2026-09-24). For a new version V,
    add a `fabric_api.<V>` pin to the newest band and run the full suite with `-Pminecraft_version=V`
    (no scratch branch). If it passes, the band now covers V. Add `quilt_loader.<V>`, `neoforge.<V>`, and `forge.<V>`
-   the same way, each only once that loader has a stable build for V, and run that loader's tasks (`TESTING.md`). If only a few lines break and a
+   the same way, each once that loader has a build for V (a beta only where there's no stable one, answer 27), and run that loader's tasks (`TESTING.md`). If only a few lines break and a
    call that exists on every version in the band can replace them, make that change and stay on
    one band. A new band is for when the mod's own code (mixins, core logic, API use) has to differ.
 2. **A new band branches from the tip of the previous one:**
@@ -55,7 +55,7 @@ with CTCL (a Fabric client joining a NeoForge host) isn't supported or tested.
    in that direction only. The exception is progress tracking: `TODO.md` and
    `.agent/memory/` changes made on a band go in their own `docs(memory):` commits, and
    those commits are cherry-picked to `main` at each stage boundary.
-5. **Tags are `v<mod>+<label>`**: `v1.0.0+1.21.11` or `v1.0.0+26.1-26.3`. The label is the
+5. **Tags are `v<mod>+<label>`**: `v1.0.0+1.21.11` or `v1.3.0+26.1-26.4`. The label is the
    band's whole Minecraft range (every jar's range sits inside it), and a band owns every tag whose label starts
    with its name. One tag and one release carry all of the band's jars.
    **CI creates tags. Don't tag by hand.** Only the newest tag and release per band is kept.
