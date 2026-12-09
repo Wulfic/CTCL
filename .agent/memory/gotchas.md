@@ -895,3 +895,29 @@ file count; scan blobs with `git ls-tree`/`git show`, not the filesystem. Prove 
 with the original (only intended files may differ).
 **Dead ends:** `grep -c $''` in Git Bash reports 0 on CRLF files; use `od -c`.
 **Affects:** any export, staging, or scan of this repo's trees
+
+## 2026-12-09 — Loom 1.17 can't set up 26.4: LWJGL `3.4.3-mojang`; Loom 1.19.7 needs Gradle ≥ 9.8
+**Symptom:** `./gradlew build -Pminecraft_version=26.4` fails configuring `:common` with
+`Failed to setup Minecraft, java.lang.NumberFormatException: For input string: "3-mojang"`.
+**Cause:** 26.4's version JSON ships LWJGL as `3.4.3-mojang`. Loom's `LibraryContext.supportsJava19OrLater` split the
+version on `.` and `parseInt`-ed every part. Every library processor's `getApplicationResult` runs unconditionally, so
+there's no build-script switch around it (only Loom's internal `LoomGradleExtension.getLibraryProcessors()` list).
+**Fix:** Loom PR #1683 "Library processor fixes" (merged to `dev/1.19` 2026-12-01 15:59 UTC) strips the suffix. Loom
+1.19.7 was published five minutes later and has it. **Trap:** the `exp/1.19` branch on GitHub is stale and still shows
+the old code; `dev/1.19` is the stable line. Loom 1.19.7 requires Gradle ≥ 9.8.0, so the wrapper moved 9.5.1 → 9.8.2
+(the version Fabric's example mod pairs with Loom 1.19). Regenerate the wrapper by pointing `distributionUrl` and
+`distributionSha256Sum` at 9.8.2 first: under 9.5.1 the `wrapper` task can't even configure, because the Loom plugin
+refuses that Gradle.
+**Affects:** `gradle.properties` (`loom_version`), `gradle/wrapper/*`, `gradlew*`
+
+## 2026-12-09 — 26.4 upgrades old worlds by moving folders; the dev gametest world failed with AccessDeniedException
+**Symptom:** `./gradlew build -Pminecraft_version=26.4` without `clean` after a 26.1 build: `:fabric:runGameTest` exits -1.
+Vanilla 26.4's new `FileFixerUpper` converts the old world into `world/filefix/new_world` (hard links), then
+`Files.move(world/filefix/new_world -> "world upgraded")` throws `AccessDeniedException` and the server won't start.
+Vanilla rolled it back; the world was intact.
+**Not a player-facing bug:** the same 26.1 CTCL world, copied out (with and without `session.lock`), upgrades cleanly in
+the plain vanilla 26.4 server, and `uninstall_check.py --minecraft 26.4` passes on it with `ctcl/loaders.dat` intact.
+The handle on the in-build folder came from this machine (likely an IDE file watcher, see "VS Code's Java and Gradle
+extensions").
+**Rule:** as `TESTING.md` already says, `./gradlew clean` before building another Minecraft version. 26.4 makes skipping
+it fail loudly instead of quietly reusing an old world.

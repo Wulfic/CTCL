@@ -1264,7 +1264,7 @@ Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl
 - [x] 18.1 Prerequisites, `c91489e` (2026-12-09): `neoforge.26.3=26.3.0.119`; `forge.26.3=66.1.11` (26.3 out of
   `forge_beta_versions`); `forge.26.1.2=64.1.5`; `forge.26.2=65.1.7`; `loader_version=0.20.1`, sponge-mixin 0.17.5.
   Proof: `check_pins.py` exit 0 with 0 notices, 116 tool tests green, base `./gradlew build` green (13/13 on all three).
-- [ ] 18.2 One jar per loader (answer 48), commit `feat(release): one jar per loader`:
+- [x] 18.2 One jar per loader (answer 48), `0fc3d3a` `feat(release): one jar per loader`:
   - `build.gradle` `releaseJars`: one jar per loader project, named `<archives>-<v>+<that loader's label>-<its loaders>.jar`,
     copied byte for byte; it fails if two projects would write the same name. Comments in `gradle/release.gradle`,
     `neoforge/build.gradle`, `forge/build.gradle` stop saying "merges".
@@ -1272,18 +1272,31 @@ Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl
     Fabric version). Tests in `test_release.py`: two loaders on the same range give two jars; the existing name and notes
     expectations move to per-loader names.
   - Proof: tool tests green; base `build releaseJars` writes three jars, each with exactly one loader's metadata.
-- [ ] 18.3 Drop Quilt (answer 47), commit `build(quilt): drop quilt until it provides fabricloader 0.20`: remove the
+  - **Result:** as planned; `release.py plan` and `releaseJars` name the same jars. The test that fails on a revert is
+    `test_loaders_on_the_same_range_still_get_a_jar_each`.
+- [x] 18.3 Drop Quilt (answer 47), `8d88e25` `build(quilt): drop quilt until it provides fabricloader 0.20`: remove the
   `quilt_loader.*` pins (`quilt_installer_version` stays for the dormant harness). The Fabric jar becomes `…-Fabric.jar`
   and CI's Quilt steps skip (`quilt=false`). Proof: `release.py plan` lists no Quilt; the base build is green.
-- [ ] 18.4 26.4: `fabric_api.26.4=0.169.3+26.4` and `neoforge.26.4=26.4.0.4-beta` (the newest beta at push time, per
+- [x] 18.4 26.4: `fabric_api.26.4=0.169.3+26.4` and `neoforge.26.4=26.4.0.4-beta` (the newest beta at push time, per
   answer 27). Bump Loom or Gradle (stable only) if, and only if, 26.4 needs it. Full suite on `-Pminecraft_version=26.4`
   for Fabric and NeoForge, then `checkReleaseJarBytes` and the production gametests. If code breaks, replace the call with
   one that exists on every version in the band. If there is none, stop and ask (a new band).
+  **Result (2026-12-09):** `8990c99` (pins; Loom 1.17.21 → 1.19.7 and Gradle 9.5.1 → 9.8.2, because Loom 1.17 can't parse
+  26.4's LWJGL `3.4.3-mojang`, `gotchas.md`) and `7e30a42` (client code). Three breaks, each replaced by a call that exists
+  on 26.1 – 26.4, so the band stays one band:
+  - `AbstractWidget.visible` is protected on 26.4 → `AbstractWidgetAccessor` (get and set);
+  - `AbstractRecipeBookScreen.widthTooNarrow` is gone on 26.4 → `RecipeBookComponentAccessor` (the book's own field);
+  - Fabric's `ScreenEvents.beforeExtract` lost its mouse and delta parameters → Fabric refreshes on `afterTick(Screen)`, so
+    the button follows a recipe-book toggle within one tick instead of one frame (NeoForge and Forge still use their
+    per-frame events, unchanged on every version).
+  Proof: 26.4 `clean build` (Fabric 14/14, NeoForge 13/13) and `:fabric:runClientGameTest`; base `clean build` (all three
+  13/13) and `:fabric:runClientGameTest`; tool tests; `check_pins.py` 0 notices. Vanilla 26.4 loads a 26.1 CTCL world
+  (`uninstall_check.py --minecraft 26.4`): the world upgrade works and `ctcl/loaders.dat` survives it.
 - [ ] 18.5 Forge on 26.4 once it has a build (a beta per answer 27). Until then Forge skips 26.4 and its jar stays `+26.1-26.3`.
 - [ ] 18.6 Sweep everything 18.1–18.4 changed (`TESTING.md`): Fabric on every pin (loader 0.20.1), NeoForge 26.3 and 26.4,
   Forge 26.1.2, 26.2, 26.3, all against the staged per-loader jars. Run it in the session that reads it.
-- [ ] 18.7 Docs: `BANDS.md` (table, rule text for one jar per loader; on `main`, then merged main → band), `TESTING.md`
-  (versions, jar names, Quilt dormant), README (support table without Quilt, which jar to download).
+- [x] 18.7 Docs: `BANDS.md` (table, rule text for one jar per loader; on `main`, then merged main → band), `TESTING.md`
+  (versions, jar names, Quilt dormant), README (support table without Quilt, which jar to download). Band: `f53a507`.
 - [ ] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
   green run releases. Record the runner minutes in `BANDS.md`.
 
