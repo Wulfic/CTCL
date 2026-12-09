@@ -29,9 +29,9 @@ It runs on every loader and Minecraft version below.
 |---|---|---|---|---|
 | 26.1 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.1.0.19-beta (beta) | ≥ 62.0.9 (beta) |
 | 26.1.1 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.1.1.15-beta (beta) | ≥ 63.0.2 (beta) |
-| 26.1.2 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.1.2.112 | ≥ 64.1.0 |
-| 26.2 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.2.0.88 | ≥ 65.1.0 |
-| 26.3 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.3.0.39-beta (beta) | ≥ 66.0.9 (beta) |
+| 26.1.2 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.1.2.112 | ≥ 64.1.5 |
+| 26.2 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.2.0.88 | ≥ 65.1.7 |
+| 26.3 | ≥ 0.19.3 | ≥ 0.30.1 | ≥ 26.3.0.119 | ≥ 66.1.11 |
 
 - **Fabric and Quilt also need Fabric API.** NeoForge and Forge need nothing else.
 - **(beta)** means that loader has no stable build for that Minecraft version yet (for Forge, no *recommended*

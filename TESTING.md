@@ -126,11 +126,11 @@ python tools/uninstall_check.py --minecraft 26.2 --world neoforge/build/run/prod
 
 ### Forge
 
-`forge.<mc>` pins one Forge build per version: the **recommended** build where there is one (64.1.0 on 26.1.2,
-65.1.0 on 26.2), and the `-latest` build where there isn't (62.0.9 on 26.1, 63.0.2 on 26.1.1, 66.0.9 on 26.3). Forge
+`forge.<mc>` pins one Forge build per version: the **recommended** build where there is one (64.1.5 on 26.1.2,
+65.1.7 on 26.2, 66.1.11 on 26.3), and the `-latest` build where there isn't (62.0.9 on 26.1, 63.0.2 on 26.1.1). Forge
 builds carry no beta suffix, so those versions are listed in `forge_beta_versions`, and `check_pins.py` fails if the
 list disagrees with Forge's promotions. The Forge build ships in the same release jar. Its `META-INF/mods.toml`
-declares `loaderVersion [62,)`, `minecraft [26.1,26.4)`, and `forge [62.0.9,63),[63.0.2,64),[64.1.0,65),[65.1.0,66),[66.0.9,67)`:
+declares `loaderVersion [62,)`, `minecraft [26.1,26.4)`, and `forge [62.0.9,63),[63.0.2,64),[64.1.5,65),[65.1.7,66),[66.1.11,67)`:
 each pin and newer within its major. `checkLoaderRange` (`jar` and `check` depend on it) fails unless every pin
 satisfies those ranges, and unless the gametest mod's `loaderVersion` accepts every pin's FML too.
 
