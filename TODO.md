@@ -1320,10 +1320,28 @@ Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl
     stale local `ctcl-1.0.0+…` jars in the root `build/release` (dev builds, not releases; `clean` doesn't touch that dir
     and `releaseJars` would fail on them) move to the scratchpad's `local-1.0.0-jars/`, sha1-checked. Undo: move them back.
     Nothing in git changes.
+  **Part 1 ✅ (2026-12-09, 18:13–19:07, 54 min, on `4e2ab43`):** every phase exit 0, no test task UP-TO-DATE. Base:
+  `clean`, root `build` (Fabric 14/14, NeoForge 13/13, Forge 13/13), client gametest, uninstall check, tool tests. Staged
+  (sha1): `…-26.4-Fabric.jar` `90bd4176`, `…-26.4-NeoForge.jar` `33c0faf8`, `…-26.3-Forge.jar` `79c4068d`, gametest jars
+  `5cebf52a` / `47dc8d72` / `de53cf49`. Fabric on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4: byte check, recompiled
+  suite + client gametest, uninstall check, prod server + client, restore (`Restored N ≥ 1`). **26.4's prod client ran
+  for the first time, and passed.** One rerun: Fabric 26.3's prod client, `0xC0000005` in vanilla chunk rendering before
+  any table screen (the known 26.3 native crash, a fourth time and at a new point: `gotchas.md`). Two earlier starts
+  stopped on bugs in the sweep script itself, not in a test (`gotchas.md`).
+  **Parts 2 and 3 not run:** Part 2's preflight found 7.8 GB free commit (< 12): another project's `simple-photos-server`
+  started mid-sweep (`gotchas.md`). The owner chose to stop for this session.
+  **Resume:** with nothing heavy running (≥ 12 GB free commit), on `band/26.1` `4e2ab43` with a clean tree:
+  `bash ~/.ctcl-backups/sweep-18.6/sweep.sh neoforge`, read it, then `… sweep.sh forge`. The script, the six staged jars
+  (`release-all/`, sha1-checked) and Part 1's log are in `~/.ctcl-backups/sweep-18.6/`. If `band/26.1` has moved past
+  `4e2ab43` in code, rerun Part 1 too (`release-all/` must start empty: move the old jars out first).
 - [x] 18.7 Docs: `BANDS.md` (table, rule text for one jar per loader; on `main`, then merged main → band), `TESTING.md`
   (versions, jar names, Quilt dormant), README (support table without Quilt, which jar to download). Band: `f53a507`.
 - [ ] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
   green run releases. Record the runner minutes in `BANDS.md`.
+  - [x] Backup (2026-12-09): `~/.ctcl-backups/release-v1.2.0+26.1-26.3/`: the jar (sha256 `2e069848…`, equal to GitHub's
+    asset digest), `release.json` (name, body, date), `TAG` (`10765e8`, in `band/26.1`'s history). Undo after keep-1:
+    `git tag v1.2.0+26.1-26.3 10765e8 && git push origin v1.2.0+26.1-26.3`, then recreate the release from those files.
+  - Go: answer 50, pre-approved only if 18.6 is fully green.
 
 **Blocker B1 — resolved by answer 47:** Quilt is dropped until a Quilt build provides `fabricloader >=0.20.0`. Then:
 the `quilt_loader.*` pins on every Fabric version (answer 45 allows a beta), the Quilt suite, and 18.3's old item (Quilt

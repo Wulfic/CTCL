@@ -921,3 +921,30 @@ The handle on the in-build folder came from this machine (likely an IDE file wat
 extensions").
 **Rule:** as `TESTING.md` already says, `./gradlew clean` before building another Minecraft version. 26.4 makes skipping
 it fail loudly instead of quietly reusing an old world.
+
+## 2026-12-09 — The 26.3 client native crash, a fourth time, and this time in-world
+In the 18.6 sweep, Fabric 26.3's `prodClientGameTest` exited `0xC0000005` with no `hs_err`, but **after** the world loaded:
+the last line was vanilla's `Resizing Chunk Sections Instanced, capacity limit of 32 … New capacity will be 64` on the
+render thread, about a second after `World loading finished`. No table screen had opened, and CTCL's 26.3 client code
+only acts on one (its two client mixins are plain accessors). The three earlier crashes all hit the first resource reload.
+The one rerun passed through the same resize in 55 s. Still 26.3 only, still this machine's NVIDIA driver, still never on CI.
+The rule stands: rerun once, and a second failure in a row gets `-XX:+CreateCoredumpOnCrash`.
+**Affects:** local sweeps, 26.3 clients
+
+## 2026-12-09 — Sweep scripts: Python on Windows writes `\r\n`, and "GameTest" in a task name isn't a test
+Two false stops in the 18.6 sweep script, neither a test failure:
+- `python -c '… sys.stdout.writelines(j + "\n" …)'` piped into `mapfile` gave each jar name a trailing `\r` (text-mode
+  stdout on Windows), so a set comparison with `ls` failed while both lists printed identically. Pipe Python through
+  `tr -d '\r'`, and check a parser against real output with a comparison, not by eye.
+- A "no test task may be UP-TO-DATE" check that matched names containing `GameTest` caught `:fabric:deleteGameTestRunDir`.
+  Match an exact list of the test tasks instead (`runGameTest`, `runGameTestServer`, `runGametestGameTestServer`,
+  `runClientGameTest`, `prod{ServerGameTest,ClientGameTest,ClientSmoke,VanillaGuest,ServerRestore}`, `checkReleaseJarBytes`,
+  `checkGameTestReport`, `test`).
+**Affects:** `~/.ctcl-backups/sweep-18.6/sweep.sh`
+
+## 2026-12-09 — Other programs eat the sweep's memory mid-run
+Part 1 of the 18.6 sweep started with 18 GB free commit. While it ran, another project's two `simple-photos-server`
+processes started (about 8.8 GB together); WSL held another 4.9 GB. Part 2's preflight found 7.8 GB and refused to start
+(the floor is 12 GB). The free-commit check belongs at the start of **every** part, not just the first, and the machine
+should run nothing else heavy for the sweep's ~2.5 h.
+**Affects:** local sweeps
