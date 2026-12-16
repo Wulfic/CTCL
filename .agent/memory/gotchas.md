@@ -958,3 +958,15 @@ before the release (2026-12-08). Pinning one would test Quilt against an API bui
 Same check: Forge has 26.4 (`67.0.6`, `-latest` only, so a beta pin by answer 27); NeoForge 26.4 is still beta-only
 (`26.4.0.34-beta`); 26.4.1 is at rc-3 (2026-12-15).
 **Affects:** `TODO.md` Stage 18 (B1, 18.5), `gradle.properties` Quilt pins
+
+## 2026-12-16 — The public export lost `gradlew`'s executable bit again (first public CI run, exit 126)
+The v1.3.0 push was the public repo's **first CI run ever**, and its `build` job died in under a second:
+`./gradlew: Permission denied`, exit 126. The same trap as 2026-09-24: the public repo's initial commits (`10765e8` on
+`band/26.1`, and `band/1.21.11`'s) store `gradlew` as `100644`, so the private repo's `71f4447` fix didn't survive the
+export. Locally `core.filemode=false` and Git Bash run it anyway, so the 3-hour local sweep couldn't see it.
+**Fix:** `git update-index --chmod=+x gradlew` on `band/26.1` (`029926c`, a `build:` commit, so no version bump).
+**Still open:** `band/1.21.11` has `gradlew` at `100644` too; its next push fails the same way. Fix it there before
+pushing (the owner's call: any change to that band is outside Stage 18).
+**Rule:** before the first push of any band, or after any export or history rewrite, `git ls-tree <band> gradlew` must
+say `100755`. A green local run proves nothing about file modes.
+**Affects:** `gradlew` on every band, any future repo export
