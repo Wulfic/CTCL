@@ -958,3 +958,27 @@ before the release (2026-12-08). Pinning one would test Quilt against an API bui
 Same check: Forge has 26.4 (`67.0.6`, `-latest` only, so a beta pin by answer 27); NeoForge 26.4 is still beta-only
 (`26.4.0.34-beta`); 26.4.1 is at rc-3 (2026-12-15).
 **Affects:** `TODO.md` Stage 18 (B1, 18.5), `gradle.properties` Quilt pins
+
+## 2026-12-16 — The public export lost `gradlew`'s executable bit again (first public CI run, exit 126)
+The v1.3.0 push was the public repo's **first CI run ever**, and its `build` job died in under a second:
+`./gradlew: Permission denied`, exit 126. The same trap as 2026-09-24: the public repo's initial commits (`10765e8` on
+`band/26.1`, and `band/1.21.11`'s) store `gradlew` as `100644`, so the private repo's `71f4447` fix didn't survive the
+export. Locally `core.filemode=false` and Git Bash run it anyway, so the 3-hour local sweep couldn't see it.
+**Fix:** `git update-index --chmod=+x gradlew` on `band/26.1` (`029926c`, a `build:` commit, so no version bump).
+**Still open:** `band/1.21.11` has `gradlew` at `100644` too; its next push fails the same way. Fix it there before
+pushing (the owner's call: any change to that band is outside Stage 18).
+**Rule:** before the first push of any band, or after any export or history rewrite, `git ls-tree <band> gradlew` must
+say `100755`. A green local run proves nothing about file modes.
+**Affects:** `gradlew` on every band, any future repo export
+
+## 2026-12-16 — 26.4 clients hang on CI: Vulkan skips CPU devices unless `renderpearl.vulkan.allowcpudevice=true`
+CI run 49778194534: every verify job passed except `prodClientSmoke` on NeoForge 26.4 and Forge 26.4, both killed after
+15 minutes. Both passed in the local sweep (a real GPU). The client log: `VulkanBackend: Skipping CPU device: llvmpipe`,
+`No Vulkan capable devices`, then `Failed to create backend OpenGL … Couldn't find matching GLX visual`: no backend, and
+a client with no backend hangs instead of exiting. On 26.3 the Vulkan fallback took lavapipe; 26.4 needs an opt-in.
+Loom 1.19.7 adds `-Drenderpearl.vulkan.allowcpudevice=true` when it wraps a client in `xvfb-run` (Linux on CI), which
+is why Fabric 26.4 passed. Our NeoForge/Forge clients go through `tools/mclaunch.py`, which didn't.
+**Fix:** `gradle/harness.gradle` `prepareClient` adds the flag on Linux with `CI` set (smoke test and vanilla guest).
+**Rule:** a new Minecraft version's client can pass every local run and still fail on CI's GPU-less runner. Diff what
+Loom passes to its clients (`javap -c` on `ClientProductionRunTask`) against what `mclaunch` passes, on each bump.
+**Affects:** `gradle/harness.gradle`, NeoForge/Forge client jobs in `.github/workflows/ci.yml`
