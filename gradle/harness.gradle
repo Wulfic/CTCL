@@ -409,14 +409,24 @@ def loaderHarness = { Map spec ->
 	// Shared by every run and version: the objects are content-addressed, and mclaunch checks each one's sha1.
 	def assetsDir = new File(gradle.gradleUserHomeDir, "caches/ctcl-mclaunch/assets")
 
+	// CI's Linux runners have no GPU: the clients render on Mesa's CPU devices under Xvfb. From 26.4 the Vulkan backend
+	// skips CPU devices (llvmpipe) unless renderpearl.vulkan.allowcpudevice is set, and OpenGL finds no GLX visual there,
+	// so the client opens no backend and hangs (gotchas.md 2026-12-16). Loom sets the flag for Fabric's clients when it
+	// wraps them in xvfb-run (Linux on CI); this does the same for the clients mclaunch prepares. Ignored before 26.4.
+	def cpuRenderingArgs = (providers.environmentVariable("CI").isPresent() && System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("linux"))
+		? ["-Drenderpearl.vulkan.allowcpudevice=true"] : []
+
 	// Prepares a client with mclaunch and returns its java command.
 	def prepareClient = { File root, String versionId, File gameDir, String username, List<String> jvmArgs, String quickPlay ->
 		def out = new File(gameDir, "command.json")
 		def command = [python, rootProject.file("tools/mclaunch.py").absolutePath, "--root", root.absolutePath, "--version", versionId,
 			"--game-dir", gameDir.absolutePath, "--assets", assetsDir.absolutePath, "--java", prodLauncher.get().executablePath.asFile.absolutePath,
 			"--username", username, "--out", out.absolutePath]
+		if (cpuRenderingArgs) {
+			logger.lifecycle("Linux CI: the ${versionId} client may render on a CPU device (${cpuRenderingArgs.join(' ')})")
+		}
 		// The = form: argparse would read a bare "-D..." as an option of its own.
-		jvmArgs.each { command << "--jvm-arg=${it}".toString() }
+		(cpuRenderingArgs + jvmArgs).each { command << "--jvm-arg=${it}".toString() }
 		if (quickPlay) {
 			command += ["--quick-play-multiplayer", quickPlay]
 		}
