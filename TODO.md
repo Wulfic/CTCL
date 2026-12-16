@@ -1293,12 +1293,80 @@ Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl
   13/13) and `:fabric:runClientGameTest`; tool tests; `check_pins.py` 0 notices. Vanilla 26.4 loads a 26.1 CTCL world
   (`uninstall_check.py --minecraft 26.4`): the world upgrade works and `ctcl/loaders.dat` survives it.
 - [ ] 18.5 Forge on 26.4 once it has a build (a beta per answer 27). Until then Forge skips 26.4 and its jar stays `+26.1-26.3`.
+  **Owner answers (2026-12-16):**
+  - **51.** Forge 26.4 goes into this release, and every pin moves to the newest build allowed by answer 27 (stable where
+    one exists, beta only where none does). Re-sweep everything.
+  - **52.** Ship Fabric, NeoForge, and Forge now. Quilt stays out until a Quilt build provides `fabricloader >=0.20.0`
+    (`gotchas.md` 2026-12-16: the low-floor Fabric API `+26.4` builds are snapshot builds, not a way in).
+  - **53.** Push on green, at answer 50's bar, applied to this wider scope.
+  **Facts (2026-12-16):** Forge `26.4-latest` = `67.0.6`, no `-recommended`. Recommended builds moved: 64.1.7 (26.1.2),
+  65.1.9 (26.2), 66.1.12 (26.3). NeoForge 26.4 newest is `26.4.0.34-beta`, still no stable. Fabric API pins stay where they
+  are: they have never tracked latest, and `check_pins.py` doesn't police them. ForgeGradle 7.0.42 exists; we're on 7.0.40
+  (bump only if 26.4 needs it).
+  **Plan (on `band/26.1`, after merging main → band):**
+  - [ ] a. `gradle.properties`: `neoforge.26.4=26.4.0.34-beta`; `forge.26.1.2=64.1.7`, `forge.26.2=65.1.9`,
+    `forge.26.3=66.1.12`, `forge.26.4=67.0.6`; `forge_beta_versions=26.1,26.1.1,26.4`. Proof: `check_pins.py` exit 0 with 0
+    notices; tool tests green; `release.py plan` → three jars, Forge's now `ctcl-1.3.0+26.1-26.4-Forge.jar`.
+  - [ ] b. Forge on 26.4: `clean`, `-Pminecraft_version=26.4 :forge:build` (13/13 dev). A code break gets a call that exists
+    on 26.1–26.4; none → stop and ask (a new band). Then the base `clean build` (all three dev suites).
+  - [ ] c. Commit `build(pins): forge 26.4 beta, newest neoforge 26.4 beta and forge recommended builds`.
+  - [ ] d. The 18.6 sweep, all three parts again (every jar's bytes changed: both `mods.toml` ranges move), from a new kit
+    `~/.ctcl-backups/sweep-18.6b/`: `sweep.sh` copied from `sweep-18.6/` with `S` pointing at the new kit and Forge's
+    pins `26.1 … 26.4`. The old kit stays untouched as Part 1's record. Same pass bar as 18.6.
+  - [ ] e. On green: rewrite the 18.6/18.5 results here, `BANDS.md`/`TESTING.md`/README version tables (Forge to 26.4),
+    `state.md`; merge main → band; push both (answer 53); watch CI; record the runner minutes.
+  **Blast radius:** pins change what each jar declares and is tested on; the sweep covers every pin. `clean` deletes
+  `*/build` (rebuilt each step). The push is outward-facing and releases v1.3.0; keep-1 deletes v1.2.0, already backed
+  up (18.8). **Rollback before the push:** `git revert <c's sha>` on `band/26.1`.
 - [ ] 18.6 Sweep everything 18.1–18.4 changed (`TESTING.md`): Fabric on every pin (loader 0.20.1), NeoForge 26.3 and 26.4,
   Forge 26.1.2, 26.2, 26.3, all against the staged per-loader jars. Run it in the session that reads it.
+  **Owner answers (2026-12-09):**
+  - **49.** Run it now with the second VS Code window (simple-photos, two Gradle 8.9 daemons) open; free commit 17.9 GB.
+  - **50.** The push (18.8) is pre-approved **if the sweep is fully green** (every phase exit 0, reruns only the known 26.3
+    native client crash). Anything else: stop and ask.
+  **Plan:** `sweep.sh` in this session's scratchpad, on `band/26.1` `4e2ab43` (clean tree), `-Pmod_version=1.3.0` on every
+  Gradle call so the swept jars are the ones `plan` ships. Pins as `check_pins.py` (exit 0, 0 notices, 2026-12-09).
+  Three background parts, each under 2 h, each read in this session. **`./gradlew clean` before every pin** (each CI job is a
+  fresh checkout, and 26.4 fails on an older dev world: `gotchas.md` 2026-12-09); this replaces 16.4's "no clean between
+  loader pins".
+  - **Part 1, Fabric and staging (~60 min):** base 26.1: `clean`, root `build` (Fabric, NeoForge, Forge dev suites),
+    `:fabric:runClientGameTest`, `uninstall_check.py`, the tool tests. Staging: `releaseJars` + the three `gametestJar`
+    tasks; `build/release` must hold exactly `plan`'s three jars and each `libs` exactly one `1.3.0` gametest jar; all six
+    are copied to the scratchpad's `release-all/`, which must start empty. Fail closed otherwise. Fabric prod on 26.1:
+    server + client, then the server again (restore). Then 26.1.1, 26.1.2, 26.2, 26.3, 26.4, each as CI's verify job:
+    `clean`, `checkReleaseJarBytes`, `:common:build :fabric:build :fabric:runClientGameTest`, the uninstall check, prod
+    server + client, then the server again (restore).
+  - **Part 2, NeoForge** on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, then **Part 3, Forge** on 26.1 … 26.3, each pin as
+    CI's verify job: `clean`, `:<l>:build`, `checkReleaseJarBytes` + `prodServerGameTest` (13/13, then the restart),
+    the uninstall check on the saved world, `prodClientSmoke` + `prodVanillaGuest`, Fabric → loader → Fabric.
+  - **Passes only if** every phase logs `RESULT … exit 0` and no gametest/prod task is `UP-TO-DATE`. The known 26.3 client
+    native crash (`0xC0000005`/`0xC0000409`, before mod code) gets one rerun of that task. Any other failure stops the part.
+  - **Blast radius:** `clean` deletes every `*/build` (run dirs and dev worlds, all rebuilt by the next step). The three
+    stale local `ctcl-1.0.0+…` jars in the root `build/release` (dev builds, not releases; `clean` doesn't touch that dir
+    and `releaseJars` would fail on them) move to the scratchpad's `local-1.0.0-jars/`, sha1-checked. Undo: move them back.
+    Nothing in git changes.
+  **Part 1 ✅ (2026-12-09, 18:13–19:07, 54 min, on `4e2ab43`):** every phase exit 0, no test task UP-TO-DATE. Base:
+  `clean`, root `build` (Fabric 14/14, NeoForge 13/13, Forge 13/13), client gametest, uninstall check, tool tests. Staged
+  (sha1): `…-26.4-Fabric.jar` `90bd4176`, `…-26.4-NeoForge.jar` `33c0faf8`, `…-26.3-Forge.jar` `79c4068d`, gametest jars
+  `5cebf52a` / `47dc8d72` / `de53cf49`. Fabric on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4: byte check, recompiled
+  suite + client gametest, uninstall check, prod server + client, restore (`Restored N ≥ 1`). **26.4's prod client ran
+  for the first time, and passed.** One rerun: Fabric 26.3's prod client, `0xC0000005` in vanilla chunk rendering before
+  any table screen (the known 26.3 native crash, a fourth time and at a new point: `gotchas.md`). Two earlier starts
+  stopped on bugs in the sweep script itself, not in a test (`gotchas.md`).
+  **Parts 2 and 3 not run:** Part 2's preflight found 7.8 GB free commit (< 12): another project's `simple-photos-server`
+  started mid-sweep (`gotchas.md`). The owner chose to stop for this session.
+  **Resume:** with nothing heavy running (≥ 12 GB free commit), on `band/26.1` `4e2ab43` with a clean tree:
+  `bash ~/.ctcl-backups/sweep-18.6/sweep.sh neoforge`, read it, then `… sweep.sh forge`. The script, the six staged jars
+  (`release-all/`, sha1-checked) and Part 1's log are in `~/.ctcl-backups/sweep-18.6/`. If `band/26.1` has moved past
+  `4e2ab43` in code, rerun Part 1 too (`release-all/` must start empty: move the old jars out first).
 - [x] 18.7 Docs: `BANDS.md` (table, rule text for one jar per loader; on `main`, then merged main → band), `TESTING.md`
   (versions, jar names, Quilt dormant), README (support table without Quilt, which jar to download). Band: `f53a507`.
 - [ ] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
   green run releases. Record the runner minutes in `BANDS.md`.
+  - [x] Backup (2026-12-09): `~/.ctcl-backups/release-v1.2.0+26.1-26.3/`: the jar (sha256 `2e069848…`, equal to GitHub's
+    asset digest), `release.json` (name, body, date), `TAG` (`10765e8`, in `band/26.1`'s history). Undo after keep-1:
+    `git tag v1.2.0+26.1-26.3 10765e8 && git push origin v1.2.0+26.1-26.3`, then recreate the release from those files.
+  - Go: answer 50, pre-approved only if 18.6 is fully green.
 
 **Blocker B1 — resolved by answer 47:** Quilt is dropped until a Quilt build provides `fabricloader >=0.20.0`. Then:
 the `quilt_loader.*` pins on every Fabric version (answer 45 allows a beta), the Quilt suite, and 18.3's old item (Quilt

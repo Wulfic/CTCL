@@ -921,3 +921,40 @@ The handle on the in-build folder came from this machine (likely an IDE file wat
 extensions").
 **Rule:** as `TESTING.md` already says, `./gradlew clean` before building another Minecraft version. 26.4 makes skipping
 it fail loudly instead of quietly reusing an old world.
+
+## 2026-12-09 — The 26.3 client native crash, a fourth time, and this time in-world
+In the 18.6 sweep, Fabric 26.3's `prodClientGameTest` exited `0xC0000005` with no `hs_err`, but **after** the world loaded:
+the last line was vanilla's `Resizing Chunk Sections Instanced, capacity limit of 32 … New capacity will be 64` on the
+render thread, about a second after `World loading finished`. No table screen had opened, and CTCL's 26.3 client code
+only acts on one (its two client mixins are plain accessors). The three earlier crashes all hit the first resource reload.
+The one rerun passed through the same resize in 55 s. Still 26.3 only, still this machine's NVIDIA driver, still never on CI.
+The rule stands: rerun once, and a second failure in a row gets `-XX:+CreateCoredumpOnCrash`.
+**Affects:** local sweeps, 26.3 clients
+
+## 2026-12-09 — Sweep scripts: Python on Windows writes `\r\n`, and "GameTest" in a task name isn't a test
+Two false stops in the 18.6 sweep script, neither a test failure:
+- `python -c '… sys.stdout.writelines(j + "\n" …)'` piped into `mapfile` gave each jar name a trailing `\r` (text-mode
+  stdout on Windows), so a set comparison with `ls` failed while both lists printed identically. Pipe Python through
+  `tr -d '\r'`, and check a parser against real output with a comparison, not by eye.
+- A "no test task may be UP-TO-DATE" check that matched names containing `GameTest` caught `:fabric:deleteGameTestRunDir`.
+  Match an exact list of the test tasks instead (`runGameTest`, `runGameTestServer`, `runGametestGameTestServer`,
+  `runClientGameTest`, `prod{ServerGameTest,ClientGameTest,ClientSmoke,VanillaGuest,ServerRestore}`, `checkReleaseJarBytes`,
+  `checkGameTestReport`, `test`).
+**Affects:** `~/.ctcl-backups/sweep-18.6/sweep.sh`
+
+## 2026-12-09 — Other programs eat the sweep's memory mid-run
+Part 1 of the 18.6 sweep started with 18 GB free commit. While it ran, another project's two `simple-photos-server`
+processes started (about 8.8 GB together); WSL held another 4.9 GB. Part 2's preflight found 7.8 GB and refused to start
+(the floor is 12 GB). The free-commit check belongs at the start of **every** part, not just the first, and the machine
+should run nothing else heavy for the sweep's ~2.5 h.
+**Affects:** local sweeps
+
+## 2026-12-16 — Quilt still can't run 26.4; the low-floor Fabric API `+26.4` builds are snapshot builds
+Re-checked for the owner before finishing Stage 18. Quilt Loader's newest builds, stable 0.30.2 and beta 0.31.0-beta.6
+(maven last updated 2026-11-04), both still `provide` `fabricloader` 0.19.5. Every Fabric API `+26.4` from 0.164.0 on
+needs `>=0.20.0`. The trap: `0.161.1+26.4` … `0.163.0+26.4` need only `>=0.19.3` and declare `minecraft ~26.4-`, so they
+look like a way in for Quilt. They aren't: they were published 2026-09-22 … 10-14, against 26.4 snapshots 1–4, eight weeks
+before the release (2026-12-08). Pinning one would test Quilt against an API built for a snapshot. B1 still stands.
+Same check: Forge has 26.4 (`67.0.6`, `-latest` only, so a beta pin by answer 27); NeoForge 26.4 is still beta-only
+(`26.4.0.34-beta`); 26.4.1 is at rc-3 (2026-12-15).
+**Affects:** `TODO.md` Stage 18 (B1, 18.5), `gradle.properties` Quilt pins

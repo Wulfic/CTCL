@@ -815,3 +815,20 @@ Quilt range (the most new code, for a loader that can't run the newest version a
 needs the owner's say-so), and the dormant Quilt harness for Quilt's return.
 **Supersedes:** 2026-09-29 "one merged jar per range" and Stage 16's one-jar goal (answer 28's split is now the norm).
 **Affects:** `build.gradle`, `tools/release.py`, `tools/test_release.py`, `gradle.properties`, README, TESTING, BANDS
+
+## 2026-12-16 — Forge 26.4 joins v1.3.0; every loader pin to its newest allowed build (Stage 18, answers 51–53)
+**Context:** A week after the 18.6 sweep plan, Forge published 26.4 (`67.0.6`, `-latest` only), NeoForge 26.4 moved from
+`.4-beta` to `.34-beta`, and Forge's recommended builds moved on 26.1.2, 26.2, and 26.3. Sweep Part 1 was green on the old
+pins, and Parts 2–3 hadn't run. Quilt still can't load Fabric API 26.4.
+**Choice:**
+- Answer 51: Forge 26.4 goes into this release as a beta pin (answer 27), and every Forge/NeoForge pin moves to its newest
+  allowed build. The whole sweep runs again.
+- Answer 52: ship three loaders now; Quilt stays dropped (answer 47) until it provides `fabricloader >=0.20.0`. The owner
+  noted Quilt usually runs Fabric jars unchanged; the blocker is Quilt refusing Fabric API 26.4, not our jar.
+- Answer 53: push on green at answer 50's bar.
+**Why:** One release with all three loaders on 26.1–26.4 costs one CI push instead of two (answer 46's reasoning), and
+Part 1 alone isn't a release-ready sweep anyway.
+**Rejected:** shipping the swept-but-older pins and adding Forge 26.4 later (a second ~200-minute push); holding the
+release for Quilt (no Quilt build since 2026-11-04); a snapshot-era Fabric API `+26.4` pin to let Quilt in (`gotchas.md`).
+**Kept:** Fabric API pins where they are: they never tracked latest, and no rule asks them to.
+**Affects:** `gradle.properties`, `TODO.md` 18.5–18.6, the v1.3.0 jar names (Forge now `+26.1-26.4`)
