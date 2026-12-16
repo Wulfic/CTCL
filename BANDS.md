@@ -15,7 +15,7 @@ any port or cross-version fix.
 | Branch | Minecraft | Loaders (range → jar) | Java | Build | Status |
 |---|---|---|---|---|---|
 | `band/1.21.11` | 1.21.11 | Fabric: 1.21.11 → `+1.21.11` | 21 | `net.fabricmc.fabric-loom-remap` 1.17.21 + `officialMojangMappings()` | released `v1.0.0+1.21.11`; owner LAN check pending |
-| `band/26.1` | 26.1 – 26.1.2, 26.2, 26.3, 26.4 | Fabric: 26.1 – 26.4 → `+26.1-26.4-Fabric`; NeoForge: 26.1 – 26.4 → `+26.1-26.4-NeoForge`; Forge: 26.1 – 26.4 → `+26.1-26.4-Forge`. Quilt dropped until it provides fabricloader 0.20 (answer 47) | 25 | multi-project (`common/` + `fabric/` + `neoforge/` + `forge/`), non-remap `net.fabricmc.fabric-loom` 1.19.7, `net.neoforged.moddev` 2.0.148, ForgeGradle 7.0.40, Gradle 9.8.2 | released `v1.2.0+26.1-26.3` (one four-loader jar); 1.3.0 (26.4, one jar per loader) in progress, TODO Stage 18; owner LAN check pending |
+| `band/26.1` | 26.1 – 26.1.2, 26.2, 26.3, 26.4 | Fabric: 26.1 – 26.4 → `+26.1-26.4-Fabric`; NeoForge: 26.1 – 26.4 → `+26.1-26.4-NeoForge`; Forge: 26.1 – 26.4 → `+26.1-26.4-Forge`. Quilt dropped until it provides fabricloader 0.20 (answer 47) | 25 | multi-project (`common/` + `fabric/` + `neoforge/` + `forge/`), non-remap `net.fabricmc.fabric-loom` 1.19.7, `net.neoforged.moddev` 2.0.148, ForgeGradle 7.0.40, Gradle 9.8.2 | released `v1.3.0+26.1-26.4` (one jar per loader, 2026-12-16); owner LAN check pending |
 
 Keep the **Minecraft** and **Loaders** columns in sync with each band's `gradle.properties` pins: `fabric_api.<mc>`,
 `quilt_loader.<mc>`, `neoforge.<mc>`, and `forge.<mc>`. NeoForge and Forge pin each version's stable build (for
@@ -79,11 +79,12 @@ There are no PR or scheduled runs. Docs-only changes are skipped. Every Gradle t
   - **NeoForge** and **Forge**, on each of their pins: the loader's build and dev gametests, the byte check, the
     production gametests in a real server install (with the restart restore), the uninstall check on the saved world,
     the client smoke test and a vanilla client joining (under Xvfb), and a Fabric → loader → Fabric world move.
-  - **Cost:** `band/26.1` runs 14 verify jobs per push (4 Fabric, 5 NeoForge, 5 Forge). Measured on the v1.2.0 release run
-    (36920611950, 2026-10-01): **195 runner-minutes, 203 billed** (GitHub rounds each job up to a whole minute). The wall
-    clock was 35 min. The build job takes 12 min and each verify job 7–22 min. So about 9 green pushes a month fit in the
-    2000-minute free limit. A failed push costs about the same, because the jobs run in parallel and one failure doesn't
-    cancel the rest. The 16.4 estimate (146) was low.
+  - **Cost:** `band/26.1` runs 17 verify jobs per push (5 Fabric, 6 NeoForge, 6 Forge; Fabric's base pin runs in the
+    build job). Measured on the v1.3.0 release run (49894522184, 2026-12-16): **124 runner-minutes, 135 rounded up per
+    job**. The wall clock was 16 min: the build job takes 5 min and each verify job 5–11 min, with warm Gradle caches
+    (v1.2.0's run, 36920611950, was 195 runner-minutes cold). The repo has been public since 2026-10-22, where standard
+    GitHub-hosted runners don't count against a minute limit. A failed push costs about the same as a green one, because
+    the jobs run in parallel and one failure doesn't cancel the rest.
     The owner keeps the full matrix (answer 34). The 1.2.0 push's measured number replaces this estimate.
 - **release:** on a push or a manual run, when `plan` calls for one, and only when every job is green:
   - Bump by conventional commits since the band's last tag: `feat` → minor, `fix`/`perf` →

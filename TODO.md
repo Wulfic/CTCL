@@ -1370,8 +1370,16 @@ Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl
   `4e2ab43` in code, rerun Part 1 too (`release-all/` must start empty: move the old jars out first).
 - [x] 18.7 Docs: `BANDS.md` (table, rule text for one jar per loader; on `main`, then merged main → band), `TESTING.md`
   (versions, jar names, Quilt dormant), README (support table without Quilt, which jar to download). Band: `f53a507`.
-- [ ] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
+- [x] 18.8 Back up the v1.2.0 release (verified), get the owner's go, then push `band/26.1` and `main`. Watch CI; a
   green run releases. Record the runner minutes in `BANDS.md`.
+  **Result (2026-12-16): `v1.3.0+26.1-26.4` released** by run 49894522184 on `7901ee1` (plan, build, 17 verify, release all
+  green; 124 runner-minutes, 16 min wall). The two runs before it failed on CI-only harness gaps, not mod code, and
+  released nothing: 49777792601 (`gradlew` stored `100644` since the public export, exit 126 → `029926c`) and
+  49778194534 (NeoForge/Forge 26.4 clients found no backend on the GPU-less runner → `2c586e2` adds
+  `renderpearl.vulkan.allowcpudevice` on Linux CI, as Loom does for Fabric). Both are in `gotchas.md` 2026-12-16.
+  Keep-1 removed `v1.2.0+26.1-26.3`; its verified backup is `~/.ctcl-backups/release-v1.2.0+26.1-26.3/`. The published
+  jars match the swept ones class for class; only line endings in three JSON resources (CRLF from the Windows checkout)
+  and the order of Loom's client-only manifest list differ.
   - [x] Backup (2026-12-09): `~/.ctcl-backups/release-v1.2.0+26.1-26.3/`: the jar (sha256 `2e069848…`, equal to GitHub's
     asset digest), `release.json` (name, body, date), `TAG` (`10765e8`, in `band/26.1`'s history). Undo after keep-1:
     `git tag v1.2.0+26.1-26.3 10765e8 && git push origin v1.2.0+26.1-26.3`, then recreate the release from those files.
