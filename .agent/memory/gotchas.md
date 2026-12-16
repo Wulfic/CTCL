@@ -970,3 +970,15 @@ pushing (the owner's call: any change to that band is outside Stage 18).
 **Rule:** before the first push of any band, or after any export or history rewrite, `git ls-tree <band> gradlew` must
 say `100755`. A green local run proves nothing about file modes.
 **Affects:** `gradlew` on every band, any future repo export
+
+## 2026-12-16 — 26.4 clients hang on CI: Vulkan skips CPU devices unless `renderpearl.vulkan.allowcpudevice=true`
+CI run 49778194534: every verify job passed except `prodClientSmoke` on NeoForge 26.4 and Forge 26.4, both killed after
+15 minutes. Both passed in the local sweep (a real GPU). The client log: `VulkanBackend: Skipping CPU device: llvmpipe`,
+`No Vulkan capable devices`, then `Failed to create backend OpenGL … Couldn't find matching GLX visual`: no backend, and
+a client with no backend hangs instead of exiting. On 26.3 the Vulkan fallback took lavapipe; 26.4 needs an opt-in.
+Loom 1.19.7 adds `-Drenderpearl.vulkan.allowcpudevice=true` when it wraps a client in `xvfb-run` (Linux on CI), which
+is why Fabric 26.4 passed. Our NeoForge/Forge clients go through `tools/mclaunch.py`, which didn't.
+**Fix:** `gradle/harness.gradle` `prepareClient` adds the flag on Linux with `CI` set (smoke test and vanilla guest).
+**Rule:** a new Minecraft version's client can pass every local run and still fail on CI's GPU-less runner. Diff what
+Loom passes to its clients (`javap -c` on `ClientProductionRunTask`) against what `mclaunch` passes, on each bump.
+**Affects:** `gradle/harness.gradle`, NeoForge/Forge client jobs in `.github/workflows/ci.yml`
