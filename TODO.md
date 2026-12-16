@@ -1293,6 +1293,31 @@ Keep-1 deletes `v1.2.0+26.1-26.3`'s tag and release, so back them up to `~/.ctcl
   13/13) and `:fabric:runClientGameTest`; tool tests; `check_pins.py` 0 notices. Vanilla 26.4 loads a 26.1 CTCL world
   (`uninstall_check.py --minecraft 26.4`): the world upgrade works and `ctcl/loaders.dat` survives it.
 - [ ] 18.5 Forge on 26.4 once it has a build (a beta per answer 27). Until then Forge skips 26.4 and its jar stays `+26.1-26.3`.
+  **Owner answers (2026-12-16):**
+  - **51.** Forge 26.4 goes into this release, and every pin moves to the newest build allowed by answer 27 (stable where
+    one exists, beta only where none does). Re-sweep everything.
+  - **52.** Ship Fabric, NeoForge, and Forge now. Quilt stays out until a Quilt build provides `fabricloader >=0.20.0`
+    (`gotchas.md` 2026-12-16: the low-floor Fabric API `+26.4` builds are snapshot builds, not a way in).
+  - **53.** Push on green, at answer 50's bar, applied to this wider scope.
+  **Facts (2026-12-16):** Forge `26.4-latest` = `67.0.6`, no `-recommended`. Recommended builds moved: 64.1.7 (26.1.2),
+  65.1.9 (26.2), 66.1.12 (26.3). NeoForge 26.4 newest is `26.4.0.34-beta`, still no stable. Fabric API pins stay where they
+  are: they have never tracked latest, and `check_pins.py` doesn't police them. ForgeGradle 7.0.42 exists; we're on 7.0.40
+  (bump only if 26.4 needs it).
+  **Plan (on `band/26.1`, after merging main → band):**
+  - [ ] a. `gradle.properties`: `neoforge.26.4=26.4.0.34-beta`; `forge.26.1.2=64.1.7`, `forge.26.2=65.1.9`,
+    `forge.26.3=66.1.12`, `forge.26.4=67.0.6`; `forge_beta_versions=26.1,26.1.1,26.4`. Proof: `check_pins.py` exit 0 with 0
+    notices; tool tests green; `release.py plan` → three jars, Forge's now `ctcl-1.3.0+26.1-26.4-Forge.jar`.
+  - [ ] b. Forge on 26.4: `clean`, `-Pminecraft_version=26.4 :forge:build` (13/13 dev). A code break gets a call that exists
+    on 26.1–26.4; none → stop and ask (a new band). Then the base `clean build` (all three dev suites).
+  - [ ] c. Commit `build(pins): forge 26.4 beta, newest neoforge 26.4 beta and forge recommended builds`.
+  - [ ] d. The 18.6 sweep, all three parts again (every jar's bytes changed: both `mods.toml` ranges move), from a new kit
+    `~/.ctcl-backups/sweep-18.6b/`: `sweep.sh` copied from `sweep-18.6/` with `S` pointing at the new kit and Forge's
+    pins `26.1 … 26.4`. The old kit stays untouched as Part 1's record. Same pass bar as 18.6.
+  - [ ] e. On green: rewrite the 18.6/18.5 results here, `BANDS.md`/`TESTING.md`/README version tables (Forge to 26.4),
+    `state.md`; merge main → band; push both (answer 53); watch CI; record the runner minutes.
+  **Blast radius:** pins change what each jar declares and is tested on; the sweep covers every pin. `clean` deletes
+  `*/build` (rebuilt each step). The push is outward-facing and releases v1.3.0; keep-1 deletes v1.2.0, already backed
+  up (18.8). **Rollback before the push:** `git revert <c's sha>` on `band/26.1`.
 - [ ] 18.6 Sweep everything 18.1–18.4 changed (`TESTING.md`): Fabric on every pin (loader 0.20.1), NeoForge 26.3 and 26.4,
   Forge 26.1.2, 26.2, 26.3, all against the staged per-loader jars. Run it in the session that reads it.
   **Owner answers (2026-12-09):**
