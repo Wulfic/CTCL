@@ -19,7 +19,7 @@ exist in `fabric/`, `neoforge/`, and `forge/`, and a bare task name runs in ever
 
 **Release jars: one per loader** (owner answer 48, `decisions.md` 2026-12-09). On the base, `./gradlew releaseJars`
 copies each loader's jar to `build/release`, named for that loader's own range: `ctcl-<mod>+26.1-26.4-Fabric.jar`,
-`ctcl-<mod>+26.1-26.4-NeoForge.jar`, and `ctcl-<mod>+26.1-26.3-Forge.jar` (Forge has no 26.4 build yet). Every harness
+`ctcl-<mod>+26.1-26.4-NeoForge.jar`, and `ctcl-<mod>+26.1-26.4-Forge.jar`. Every harness
 picks its jars from `-Pctcl_prod_mods` by the loaders a jar's name lists, so one directory can hold everything:
 
 ```sh
@@ -130,12 +130,12 @@ python tools/uninstall_check.py --minecraft 26.2 --world neoforge/build/run/prod
 
 ### Forge
 
-`forge.<mc>` pins one Forge build per version: the **recommended** build where there is one (64.1.5 on 26.1.2,
-65.1.7 on 26.2, 66.1.11 on 26.3), and the `-latest` build where there isn't (62.0.9 on 26.1, 63.0.2 on 26.1.1). Forge
+`forge.<mc>` pins one Forge build per version: the **recommended** build where there is one (64.1.7 on 26.1.2,
+65.1.9 on 26.2, 66.1.12 on 26.3), and the `-latest` build where there isn't (62.0.9 on 26.1, 63.0.2 on 26.1.1, 67.0.6 on 26.4). Forge
 builds carry no beta suffix, so those versions are listed in `forge_beta_versions`, and `check_pins.py` fails if the
-list disagrees with Forge's promotions. Forge has no 26.4 build, so it has no 26.4 pin and skips it. The Forge build
-ships as its own jar, `ctcl-<mod>+26.1-26.3-Forge.jar`. Its `META-INF/mods.toml`
-declares `loaderVersion [62,)`, `minecraft [26.1,26.4)`, and `forge [62.0.9,63),[63.0.2,64),[64.1.5,65),[65.1.7,66),[66.1.11,67)`:
+list disagrees with Forge's promotions. The Forge build
+ships as its own jar, `ctcl-<mod>+26.1-26.4-Forge.jar`. Its `META-INF/mods.toml`
+declares `loaderVersion [62,)`, `minecraft [26.1,26.5)`, and `forge [62.0.9,63),[63.0.2,64),[64.1.7,65),[65.1.9,66),[66.1.12,67),[67.0.6,68)`:
 each pin and newer within its major. `checkLoaderRange` (`jar` and `check` depend on it) fails unless every pin
 satisfies those ranges, and unless the gametest mod's `loaderVersion` accepts every pin's FML too.
 
@@ -184,7 +184,7 @@ every mod removed). A and B run the same loader and the same jar:
 |---|---|---|---|
 | Fabric | any of 26.1 – 26.4 | `ctcl-<mod>+26.1-26.4-Fabric.jar` | Fabric Loader, Fabric API |
 | NeoForge | any of 26.1 – 26.4 | `ctcl-<mod>+26.1-26.4-NeoForge.jar` | nothing |
-| Forge | any of 26.1 – 26.3 | `ctcl-<mod>+26.1-26.3-Forge.jar` | nothing |
+| Forge | any of 26.1 – 26.4 | `ctcl-<mod>+26.1-26.4-Forge.jar` | nothing |
 
 A guest on a different loader than the host isn't supported (`BANDS.md`), so there's no cross-loader step.
 `prodVanillaGuest` already covers a vanilla client joining a dedicated NeoForge or Forge server, but not an

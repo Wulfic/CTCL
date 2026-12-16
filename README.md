@@ -28,16 +28,16 @@ Java 25, and the jar for your mod loader from the repository's GitHub Releases. 
 |---|---|---|
 | Fabric | `ctcl-<version>+26.1-26.4-Fabric.jar` | 26.1 – 26.4 |
 | NeoForge | `ctcl-<version>+26.1-26.4-NeoForge.jar` | 26.1 – 26.4 |
-| Forge | `ctcl-<version>+26.1-26.3-Forge.jar` | 26.1 – 26.3 (Forge has no 26.4 build yet) |
+| Forge | `ctcl-<version>+26.1-26.4-Forge.jar` | 26.1 – 26.4 |
 
 | Minecraft | Fabric | NeoForge | Forge |
 |---|---|---|---|
 | 26.1 | ≥ 0.19.3 | ≥ 26.1.0.19-beta (beta) | ≥ 62.0.9 (beta) |
 | 26.1.1 | ≥ 0.19.3 | ≥ 26.1.1.15-beta (beta) | ≥ 63.0.2 (beta) |
-| 26.1.2 | ≥ 0.19.3 | ≥ 26.1.2.112 | ≥ 64.1.5 |
-| 26.2 | ≥ 0.19.3 | ≥ 26.2.0.88 | ≥ 65.1.7 |
-| 26.3 | ≥ 0.19.3 | ≥ 26.3.0.119 | ≥ 66.1.11 |
-| 26.4 | ≥ 0.20.0 | ≥ 26.4.0.4-beta (beta) | — |
+| 26.1.2 | ≥ 0.19.3 | ≥ 26.1.2.112 | ≥ 64.1.7 |
+| 26.2 | ≥ 0.19.3 | ≥ 26.2.0.88 | ≥ 65.1.9 |
+| 26.3 | ≥ 0.19.3 | ≥ 26.3.0.119 | ≥ 66.1.12 |
+| 26.4 | ≥ 0.20.0 | ≥ 26.4.0.34-beta (beta) | ≥ 67.0.6 (beta) |
 
 - **Fabric also needs Fabric API.** NeoForge and Forge need nothing else.
 - **Quilt isn't supported right now.** Fabric API for 26.4 needs Fabric Loader 0.20, which no Quilt build provides
@@ -115,7 +115,7 @@ versions never read, move, or delete that file, so it's harmless and you can lea
 The code is split into `common/`, which is loader-neutral and has no loader imports, and one project per loader
 family: `fabric/`, `neoforge/`, and `forge/`. Each holds its loader's entrypoints and compiles `common/` into its own
 jar. On the band's base, 26.1, `releaseJars` copies each one to `build/release`: `ctcl-<mod>+26.1-26.4-Fabric.jar`,
-`ctcl-<mod>+26.1-26.4-NeoForge.jar`, and `ctcl-<mod>+26.1-26.3-Forge.jar`, each declaring every version in its range. `-Pminecraft_version=26.2` (or any other pinned version) builds jars for that
+`ctcl-<mod>+26.1-26.4-NeoForge.jar`, and `ctcl-<mod>+26.1-26.4-Forge.jar`, each declaring every version in its range. `-Pminecraft_version=26.2` (or any other pinned version) builds jars for that
 version alone, which the tests use. Run `./gradlew clean` when switching versions. `TESTING.md` lists every test task. CI builds, proves, and
 releases the jars on every push (`BANDS.md`, **CI and releases**). Supported versions and the
 branch for each are listed in `BANDS.md`. Mod code lives on the `band/*` branches; `main` holds only docs and tooling.
