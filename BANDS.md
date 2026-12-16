@@ -3,7 +3,7 @@
 CTCL keeps one git branch per **band**: a range of Minecraft versions that share a
 single codebase and build script. A band ships **one release jar per loader** (owner answer 48, 2026-12-09), named
 for that loader's range: `ctcl-1.3.0+26.1-26.4-Fabric.jar`, `ctcl-1.3.0+26.1-26.4-NeoForge.jar`, and
-`ctcl-1.3.0+26.1-26.3-Forge.jar` (Forge has no 26.4 build yet). Up to 1.2.0 loaders that shared a range were merged
+`ctcl-1.3.0+26.1-26.4-Forge.jar`. Up to 1.2.0 loaders that shared a range were merged
 into one jar (`ctcl-1.2.0+26.1-26.3-Fabric-Quilt-Forge-NeoForge.jar`). Each jar is built on its loader's base (lowest)
 version and declares every release line in its range (`["~26.1", "~26.2", "~26.3", "~26.4"]` for Fabric).
 `-Pminecraft_version=<mc>` builds a single-version jar, which the per-version test suite uses. CI
@@ -15,7 +15,7 @@ any port or cross-version fix.
 | Branch | Minecraft | Loaders (range → jar) | Java | Build | Status |
 |---|---|---|---|---|---|
 | `band/1.21.11` | 1.21.11 | Fabric: 1.21.11 → `+1.21.11` | 21 | `net.fabricmc.fabric-loom-remap` 1.17.21 + `officialMojangMappings()` | released `v1.0.0+1.21.11`; owner LAN check pending |
-| `band/26.1` | 26.1 – 26.1.2, 26.2, 26.3, 26.4 | Fabric: 26.1 – 26.4 → `+26.1-26.4-Fabric`; NeoForge: 26.1 – 26.4 → `+26.1-26.4-NeoForge`; Forge: 26.1 – 26.3 → `+26.1-26.3-Forge`. Quilt dropped until it provides fabricloader 0.20 (answer 47) | 25 | multi-project (`common/` + `fabric/` + `neoforge/` + `forge/`), non-remap `net.fabricmc.fabric-loom` 1.19.7, `net.neoforged.moddev` 2.0.148, ForgeGradle 7.0.40, Gradle 9.8.2 | released `v1.2.0+26.1-26.3` (one four-loader jar); 1.3.0 (26.4, one jar per loader) in progress, TODO Stage 18; owner LAN check pending |
+| `band/26.1` | 26.1 – 26.1.2, 26.2, 26.3, 26.4 | Fabric: 26.1 – 26.4 → `+26.1-26.4-Fabric`; NeoForge: 26.1 – 26.4 → `+26.1-26.4-NeoForge`; Forge: 26.1 – 26.4 → `+26.1-26.4-Forge`. Quilt dropped until it provides fabricloader 0.20 (answer 47) | 25 | multi-project (`common/` + `fabric/` + `neoforge/` + `forge/`), non-remap `net.fabricmc.fabric-loom` 1.19.7, `net.neoforged.moddev` 2.0.148, ForgeGradle 7.0.40, Gradle 9.8.2 | released `v1.2.0+26.1-26.3` (one four-loader jar); 1.3.0 (26.4, one jar per loader) in progress, TODO Stage 18; owner LAN check pending |
 
 Keep the **Minecraft** and **Loaders** columns in sync with each band's `gradle.properties` pins: `fabric_api.<mc>`,
 `quilt_loader.<mc>`, `neoforge.<mc>`, and `forge.<mc>`. NeoForge and Forge pin each version's stable build (for
